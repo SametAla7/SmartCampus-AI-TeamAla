@@ -55,7 +55,7 @@ def get_candidature_endpoint(candidature_id: UUID, user: User = Depends(get_curr
     return to_candidature_read(db, candidature)
 
 
-@router.patch("/{candidature_id}/decision", response_model=CandidatureRead, summary="Decision academique (accepter / rejeter / reorienter)")
+@router.patch("/{candidature_id}/decision", response_model=CandidatureRead, summary="Decision de candidature (administrateur)")
 def decide_candidature_endpoint(
     candidature_id: UUID,
     decision_data: CandidatureDecision,

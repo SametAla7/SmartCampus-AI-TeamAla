@@ -12,7 +12,7 @@ from tests.conftest import create_user, login_payload
 
 
 def create_direction_token(client: TestClient, db) -> str:
-    user = create_user(db, "Direction", "direction@test.com", password="password123", role=UserRole.DIRECTION)
+    user = create_user(db, "Responsable", "responsable@test.com", password="password123", role=UserRole.RESPONSABLE)
     return login_payload(client, user.email)["access_token"]
 
 
@@ -60,7 +60,7 @@ def test_direction_dashboard_export_invalid_format(client: TestClient, db_sessio
 
 
 def test_candidate_cannot_access_dashboard(client: TestClient, db_session) -> None:
-    candidate = create_user(db_session, "Candidat Direction", "cand-dir@test.com", role=UserRole.CANDIDAT)
+    candidate = create_user(db_session, "Candidat", "cand-dashboard@test.com", role=UserRole.CANDIDAT)
     token_response = login_payload(client, candidate.email)
     response = client.get("/api/dashboard/stats", headers={"Authorization": f"Bearer {token_response['access_token']}"})
     assert response.status_code == 403

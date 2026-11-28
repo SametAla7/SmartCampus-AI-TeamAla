@@ -104,9 +104,7 @@ export class AuthService {
   homeRoute(role?: string | null): string {
     switch (role) {
       case 'ADMINISTRATEUR': return '/administration';
-      case 'DIRECTION': return '/direction';
-      case 'RESPONSABLE_ACADEMIQUE': return '/responsable-academique';
-      case 'RESPONSABLE_ENTRETIEN': return '/responsable-entretien';
+      case 'RESPONSABLE': return '/responsable';
       default: return '/conversations';
     }
   }

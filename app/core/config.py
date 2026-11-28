@@ -196,8 +196,8 @@ class Settings(BaseSettings):
     def google_oauth_configured(self) -> bool:
         return bool((self.GOOGLE_CLIENT_ID or "").strip() and (self.GOOGLE_CLIENT_SECRET or "").strip())
 
-    # Responsable academique attribue par defaut aux nouvelles candidatures
-    DEFAULT_RESPONSABLE_ACADEMIQUE_ID: Optional[str] = None
+    # Responsable attribue par defaut aux nouvelles candidatures
+    DEFAULT_RESPONSABLE_ID: Optional[str] = None
 
     FRONTEND_URL: str = "http://localhost:4200"
 

@@ -1,8 +1,8 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { AuthService } from '../services/auth.service';
+import { AuthService } from '../../../services/auth.service';
 
 interface ParcoursStat {
   parcours_id: string | null;
@@ -20,13 +20,13 @@ interface DashboardStats {
 }
 
 @Component({
-  selector: 'app-direction',
+  selector: 'app-responsable-statistiques-tab',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './direction.component.html',
-  styleUrls: ['./direction.component.css']
+  templateUrl: './statistiques.component.html',
+  styleUrls: ['./statistiques.component.css']
 })
-export class DirectionComponent implements OnInit {
+export class ResponsableStatistiquesTabComponent implements OnInit {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -38,7 +38,7 @@ export class DirectionComponent implements OnInit {
   error = '';
 
   get userName(): string {
-    return this.auth.getUser()?.nom || 'Direction';
+    return this.auth.getUser()?.nom || 'Responsable';
   }
 
   get initials(): string {
@@ -89,7 +89,7 @@ export class DirectionComponent implements OnInit {
       },
       error: err => {
         this.exporting = false;
-        this.error = err.error?.detail ?? 'Le rapport n’a pas pu être exporté.';
+        this.error = err.error?.detail ?? 'Le rapport nâ€™a pas pu Ãªtre exportÃ©.';
       }
     });
   }
@@ -99,3 +99,5 @@ export class DirectionComponent implements OnInit {
     this.router.navigate(['/login']);
   }
 }
+
+

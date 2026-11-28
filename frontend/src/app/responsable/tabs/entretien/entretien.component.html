@@ -1,0 +1,61 @@
+<div class="interview-page">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">âœ¦</span><strong>SmartCampus AI</strong></div>
+    <span class="role-badge">Responsable</span>
+    <div class="top-actions"><span>FR</span><span>TN</span><button>Auto</button><button class="avatar" (click)="logout()">{{ initials }}</button></div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <strong>Responsable</strong><small>IIT / ISB</small>
+      <nav><button class="active">â–£ <span>Entretiens Ã  venir</span></button><button>â–¤ <span>Dossiers prÃªts</span></button><button>â˜· <span>RÃ©sultats saisis</span></button><button>âœ‰ <span>Invitations</span></button></nav>
+      <div class="profile">{{ userName }}<small>Responsable</small></div>
+    </aside>
+
+    <section class="workspace">
+      <div *ngIf="loading" class="state">Chargement des entretiens...</div>
+      <div *ngIf="error" class="error">{{ error }}</div>
+      <ng-container *ngIf="!loading && !error">
+        <div class="heading" *ngIf="candidature; else emptyHeading">
+          <div><h1>Entretien Â· Candidat {{ candidature.candidat_id.slice(0, 8) }}</h1><p>{{ candidature.parcours.nom }} ({{ candidature.parcours.etablissement }}) Â· {{ selected?.date | date:'d MMMM yyyy, HH:mm' }}</p></div>
+          <strong class="ready">{{ selected?.approuve ? 'Entretien approuvÃ©' : 'Dossier prÃªt' }}</strong>
+        </div>
+        <ng-template #emptyHeading><div class="heading"><div><h1>Mes entretiens</h1><p>Consultez les dossiers et prÃ©parez les rendez-vous.</p></div></div></ng-template>
+
+        <div class="board" *ngIf="selected && candidature; else noInterviews">
+          <section class="candidate-card">
+            <h2>âœ¦ SynthÃ¨se du parcours</h2>
+            <p>Le candidat est inscrit au parcours <strong>{{ candidature.parcours.nom }}</strong> de lâ€™Ã©tablissement {{ candidature.parcours.etablissement }}.</p>
+            <div class="facts"><span>Statut<strong>{{ candidature.statut }}</strong></span><span>Date du rendez-vous<strong>{{ selected.date | date:'d MMM yyyy, HH:mm' }}</strong></span><span>QCM<strong>{{ qcm?.score ?? 'â€”' }} / 100</strong></span></div>
+            <h3>Demandes de complÃ©ment</h3>
+            <div *ngFor="let request of complements" class="request"><strong>{{ request.statut }}</strong><span>{{ request.contenu }}</span></div>
+            <p *ngIf="!complements.length" class="muted">Aucune demande de complÃ©ment.</p>
+          </section>
+          <section class="qcm-card">
+            <h2>RÃ©sultat du QCM</h2>
+            <strong class="score">{{ qcm?.score ?? 'â€”' }}<small>/100</small></strong>
+            <p *ngIf="detailsLoading">Chargement...</p><p *ngIf="!detailsLoading && !qcm">QCM non rÃ©alisÃ©.</p>
+            <p *ngIf="qcm">RÃ©sultat enregistrÃ© le {{ qcm.date | date:'d MMMM yyyy' }}.</p>
+          </section>
+          <aside class="result-card">
+            <h2>Suivi de lâ€™entretien</h2>
+            <p>Rendez-vous : <strong>{{ selected.date | date:'EEEE d MMMM Ã  HH:mm' }}</strong></p>
+            <button class="primary" (click)="approve()" [disabled]="saving || selected.approuve">{{ selected.approuve ? 'Entretien approuvÃ©' : 'Envoyer une approbation au candidat' }}</button>
+            <label>Demander un complÃ©ment<textarea [(ngModel)]="complement" rows="3" placeholder="Informations ou document manquant"></textarea></label>
+            <button class="secondary" (click)="requestComplement()" [disabled]="saving || !complement.trim()">Envoyer la demande</button>
+            <div *ngIf="actionError" class="error">{{ actionError }}</div>
+          </aside>
+        </div>
+
+        <section class="schedule-card" *ngIf="candidature">
+          <h2>Planifier un entretien pour cette candidature</h2>
+          <div><input type="datetime-local" [(ngModel)]="newDate"><button class="primary" (click)="schedule()" [disabled]="saving || !newDate">Planifier</button></div>
+        </section>
+
+        <ng-template #noInterviews><section class="empty">Aucun entretien ne vous est actuellement attribuÃ©.</section></ng-template>
+        <div class="interview-list" *ngIf="entretiens.length > 1"><h2>Autres entretiens</h2><button *ngFor="let entretien of entretiens" (click)="select(entretien)" [class.active]="selected?.id === entretien.id">Candidat {{ entretien.candidature_id.slice(0, 8) }} Â· {{ entretien.date | date:'d MMM, HH:mm' }}</button></div>
+      </ng-container>
+    </section>
+  </div>
+</div>
+

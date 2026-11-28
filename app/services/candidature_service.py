@@ -1,9 +1,10 @@
-"""Service - Candidatures (creation, consultation, decisions academiques)."""
+"""Service - Candidatures (creation, consultation, decisions)."""
 
 from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -22,15 +23,14 @@ from app.schemas.candidature import (
     DecisionCandidatureRead,
 )
 from app.schemas.parcours import ParcoursRead
-from app.schemas.qcm import QCMRead, QCMResultRead, QCMSubmit
-from app.schemas.entretien import DemandeComplementRead
+from app.schemas.qcm import QCMResultRead, QCMSubmit
 
 
-def _resolve_default_responsable_academique_id() -> Optional[UUID]:
-    if not settings.DEFAULT_RESPONSABLE_ACADEMIQUE_ID:
+def _resolve_default_responsable_id() -> Optional[UUID]:
+    if not settings.DEFAULT_RESPONSABLE_ID:
         return None
     try:
-        return UUID(settings.DEFAULT_RESPONSABLE_ACADEMIQUE_ID)
+        return UUID(settings.DEFAULT_RESPONSABLE_ID)
     except (ValueError, TypeError):
         return None
 
@@ -43,7 +43,7 @@ def create_candidature(db: Session, candidat: User, data: CandidatureCreate) -> 
         candidat_id=candidat.id,
         parcours_id=parcours.id,
         statut=CandidatureStatut.EN_ATTENTE,
-        responsable_academique_id=_resolve_default_responsable_academique_id(),
+        responsable_id=_resolve_default_responsable_id(),
     )
     db.add(candidature)
     db.commit()
@@ -64,9 +64,9 @@ def can_access_candidature(db: Session, user: User, candidature: Candidature) ->
         return True
     if user.role == UserRole.CANDIDAT:
         return candidature.candidat_id == user.id
-    if user.role == UserRole.RESPONSABLE_ACADEMIQUE:
-        return candidature.responsable_academique_id == user.id
-    if user.role == UserRole.RESPONSABLE_ENTRETIEN:
+    if user.role == UserRole.RESPONSABLE:
+        if candidature.responsable_id == user.id:
+            return True
         entretien = (
             db.query(Entretien)
             .filter(Entretien.candidature_id == candidature.id, Entretien.responsable_entretien_id == user.id)
@@ -98,8 +98,18 @@ def list_candidatures(
     query = db.query(Candidature)
     if user.role == UserRole.CANDIDAT:
         query = query.filter(Candidature.candidat_id == user.id)
-    elif user.role == UserRole.RESPONSABLE_ACADEMIQUE:
-        query = query.filter(Candidature.responsable_academique_id == user.id)
+    elif user.role == UserRole.RESPONSABLE:
+        query = query.filter(
+            or_(
+                Candidature.responsable_id == user.id,
+                db.query(Entretien.id)
+                .filter(
+                    Entretien.candidature_id == Candidature.id,
+                    Entretien.responsable_entretien_id == user.id,
+                )
+                .exists(),
+            )
+        )
     elif user.role != UserRole.ADMINISTRATEUR:
         raise forbidden("FORBIDDEN_LIST", "Cette liste n'est pas accessible pour votre role.")
 
@@ -108,7 +118,7 @@ def list_candidatures(
     if parcours_id is not None:
         query = query.filter(Candidature.parcours_id == parcours_id)
 
-    total = query.count()
+    total = query.order_by(None).with_entities(func.count(Candidature.id)).scalar() or 0
     offset = (page - 1) * limit
     candidatures = query.order_by(Candidature.date_depot.desc()).offset(offset).limit(limit).all()
 
@@ -139,7 +149,7 @@ def _to_read(candidature: Candidature) -> CandidatureRead:
         parcours=ParcoursRead.model_validate(candidature.parcours),
         date_depot=candidature.date_depot,
         statut=candidature.statut,
-        responsable_academique_id=candidature.responsable_academique_id,
+        responsable_id=candidature.responsable_id,
         decision=_latest_decision(candidature),
     )
 
@@ -153,10 +163,9 @@ def decide_candidature(
 ) -> CandidatureRead:
     candidature = get_candidature(db, candidature_id)
 
-    is_responsable = user.role == UserRole.RESPONSABLE_ACADEMIQUE
     is_admin = user.role == UserRole.ADMINISTRATEUR
-    if not is_responsable and not is_admin:
-        raise forbidden("FORBIDDEN_DECISION", "Seul un responsable academique peut prendre une decision.")
+    if not is_admin:
+        raise forbidden("FORBIDDEN_DECISION", "Seul un administrateur peut prendre une decision.")
     if candidature.statut != CandidatureStatut.EN_ATTENTE:
         raise conflict("CANDIDATURE_NOT_EN_ATTENTE", "Une decision ne peut etre prise que sur une candidature en attente.")
 
@@ -185,7 +194,7 @@ def decide_candidature(
     elif decision == DecisionCandidatureEnum.REORIENTER:
         candidature.statut = CandidatureStatut.REORIENTEE
     else:  # pragma: no cover - defensive
-        raise bad_request("DECISION_INVALID", "Decision academique invalide.")
+        raise bad_request("DECISION_INVALID", "Decision invalide.")
 
     db.commit()
     db.refresh(decision_entity)

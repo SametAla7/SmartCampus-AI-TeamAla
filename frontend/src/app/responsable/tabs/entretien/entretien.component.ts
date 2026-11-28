@@ -3,7 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { AuthService } from '../services/auth.service';
+import { AuthService } from '../../../services/auth.service';
 
 interface Parcours {
   id: string;
@@ -38,20 +38,19 @@ interface ComplementRequest {
 }
 
 @Component({
-  selector: 'app-responsable-entretien',
+  selector: 'app-responsable-entretien-tab',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './responsable-entretien.component.html',
-  styleUrls: ['./responsable-entretien.component.css']
+  templateUrl: './entretien.component.html',
+  styleUrls: ['./entretien.component.css']
 })
-export class ResponsableEntretienComponent implements OnInit {
+export class ResponsableEntretienTabComponent implements OnInit {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
   private router = inject(Router);
   private apiUrl = '/api';
 
   entretiens: Entretien[] = [];
-  candidatures = new Map<string, Candidature>();
   selected: Entretien | null = null;
   candidature: Candidature | null = null;
   qcm: QcmResult | null = null;
@@ -65,7 +64,7 @@ export class ResponsableEntretienComponent implements OnInit {
   complement = '';
 
   get userName(): string {
-    return this.auth.getUser()?.nom || 'Responsable entretien';
+    return this.auth.getUser()?.nom || 'Responsable';
   }
 
   get initials(): string {
@@ -108,7 +107,7 @@ export class ResponsableEntretienComponent implements OnInit {
       },
       error: err => {
         this.saving = false;
-        this.actionError = err.error?.detail ?? 'L’approbation n’a pas pu être enregistrée.';
+        this.actionError = err.error?.detail ?? 'Lâ€™approbation nâ€™a pas pu Ãªtre enregistrÃ©e.';
       }
     });
   }
@@ -128,7 +127,7 @@ export class ResponsableEntretienComponent implements OnInit {
       },
       error: err => {
         this.saving = false;
-        this.actionError = err.error?.detail ?? 'Le rendez-vous n’a pas pu être planifié.';
+        this.actionError = err.error?.detail ?? 'Le rendez-vous nâ€™a pas pu Ãªtre planifiÃ©.';
       }
     });
   }
@@ -148,7 +147,7 @@ export class ResponsableEntretienComponent implements OnInit {
       },
       error: err => {
         this.saving = false;
-        this.actionError = err.error?.detail ?? 'La demande de complément n’a pas pu être envoyée.';
+        this.actionError = err.error?.detail ?? 'La demande de complÃ©ment nâ€™a pas pu Ãªtre envoyÃ©e.';
       }
     });
   }
@@ -180,7 +179,7 @@ export class ResponsableEntretienComponent implements OnInit {
     this.http.get<QcmResult>(`${this.apiUrl}/candidatures/${candidatureId}/qcm/result`).subscribe({
       next: result => { this.qcm = result; this.detailsLoading = false; },
       error: err => {
-        if (err.status !== 404) this.actionError = err.error?.detail ?? 'Impossible de charger le résultat du QCM.';
+        if (err.status !== 404) this.actionError = err.error?.detail ?? 'Impossible de charger le rÃ©sultat du QCM.';
         this.detailsLoading = false;
       }
     });
@@ -193,3 +192,5 @@ export class ResponsableEntretienComponent implements OnInit {
     });
   }
 }
+
+

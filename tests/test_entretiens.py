@@ -25,7 +25,7 @@ def create_candidate_token(client: TestClient, db, email: str = "cand-ent@test.c
 
 
 def create_interviewer_token(client: TestClient, db, email: str = "interviewer@test.com") -> str:
-    user = create_user(db, "Responsable Entretien", email, password="password123", role=UserRole.RESPONSABLE_ENTRETIEN)
+    user = create_user(db, "Responsable", email, password="password123", role=UserRole.RESPONSABLE)
     return login_payload(client, user.email)["access_token"]
 
 

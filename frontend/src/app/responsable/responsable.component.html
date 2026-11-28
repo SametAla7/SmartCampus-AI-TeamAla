@@ -1,0 +1,15 @@
+﻿<main class="responsable-page">
+  <header class="responsable-heading">
+    <div><span class="eyebrow">ESPACE RESPONSABLE</span><h1>Suivi des admissions</h1></div>
+    <nav class="tabs" aria-label="Sections Responsable" role="tablist">
+      <button id="button-entretiens" type="button" role="tab" aria-controls="tab-entretiens" [attr.aria-selected]="activeTab === 'entretiens'" [class.active]="activeTab === 'entretiens'" (click)="selectTab('entretiens')">Entretiens et candidatures</button>
+      <button id="button-statistiques" type="button" role="tab" aria-controls="tab-statistiques" [attr.aria-selected]="activeTab === 'statistiques'" [class.active]="activeTab === 'statistiques'" (click)="selectTab('statistiques')">Statistiques et suivi</button>
+    </nav>
+  </header>
+  <section id="tab-entretiens" role="tabpanel" aria-labelledby="button-entretiens" [hidden]="activeTab !== 'entretiens'">
+    <app-responsable-entretien-tab></app-responsable-entretien-tab>
+  </section>
+  <section id="tab-statistiques" role="tabpanel" aria-labelledby="button-statistiques" [hidden]="activeTab !== 'statistiques'">
+    <app-responsable-statistiques-tab></app-responsable-statistiques-tab>
+  </section>
+</main>
