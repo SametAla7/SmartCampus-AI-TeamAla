@@ -1,4 +1,4 @@
-﻿import { Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ResponsableEntretienTabComponent } from './tabs/entretien/entretien.component';
 import { ResponsableStatistiquesTabComponent } from './tabs/statistiques/statistiques.component';

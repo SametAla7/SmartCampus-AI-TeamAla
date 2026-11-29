@@ -7,6 +7,15 @@ The script uses the project's DATABASE_URL configuration and requires PostgreSQL
 It preserves user IDs, candidature assignment IDs, and decision history.
 """
 
+import sys
+from pathlib import Path
+
+# Running ``python scripts/migrate_responsable_role.py`` sets sys.path[0] to
+# scripts/, so add the repository root before importing the application.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from sqlalchemy import inspect, text
 
 from app.db.session import engine

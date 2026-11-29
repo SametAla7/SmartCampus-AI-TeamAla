@@ -224,6 +224,9 @@ def submit_qcm_for_user(db: Session, candidature_id: UUID, user: User, data: QCM
     return qcm
 
 
-def get_qcm_result_for_user(db: Session, candidature_id: UUID, user: User) -> QCMResultRead:
-    qcm = get_qcm_for_user(db, candidature_id, user)
+def get_qcm_result_for_user(db: Session, candidature_id: UUID, user: User) -> Optional[QCMResultRead]:
+    candidature = get_candidature_for_user(db, candidature_id, user)
+    qcm = db.query(QCM).filter(QCM.candidature_id == candidature.id).first()
+    if qcm is None:
+        return None
     return QCMResultRead(score=qcm.score, date=qcm.date)

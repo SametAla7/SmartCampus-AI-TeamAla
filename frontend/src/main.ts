@@ -1,10 +1,12 @@
 import 'zone.js';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { inject, provideAppInitializer } from '@angular/core';
 import { provideRouter, Routes } from '@angular/router';
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { authInterceptor } from './app/services/auth.interceptor';
+import { AuthService } from './app/services/auth.service';
 
 const routes: Routes = [
   { path: 'login', loadComponent: () => import('./app/login/login.component').then(m => m.LoginComponent) },
@@ -32,6 +34,7 @@ export class AppComponent {}
 bootstrapApplication(AppComponent, {
   providers: [
     provideHttpClient(withInterceptors([authInterceptor])),
+    provideAppInitializer(() => inject(AuthService).restoreSession()),
     provideRouter(routes)
   ]
 });

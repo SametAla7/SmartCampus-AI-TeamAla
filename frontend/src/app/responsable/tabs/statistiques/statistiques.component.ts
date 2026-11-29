@@ -1,4 +1,4 @@
-﻿import { CommonModule } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -61,6 +61,10 @@ export class ResponsableStatistiquesTabComponent implements OnInit {
     return Math.max(...(this.stats?.candidatures_par_parcours.map(item => item.total) ?? [1]), 1);
   }
 
+  goTo(sectionId: string): void {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   ngOnInit(): void {
     this.http.get<DashboardStats>(`${this.apiUrl}/dashboard/stats`).subscribe({
       next: stats => {
@@ -89,7 +93,7 @@ export class ResponsableStatistiquesTabComponent implements OnInit {
       },
       error: err => {
         this.exporting = false;
-        this.error = err.error?.detail ?? 'Le rapport nâ€™a pas pu Ãªtre exportÃ©.';
+        this.error = err.error?.detail ?? 'Le rapport n’a pas pu être exporté.';
       }
     });
   }

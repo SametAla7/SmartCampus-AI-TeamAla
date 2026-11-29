@@ -80,8 +80,8 @@ def submit_qcm_endpoint(
     return submit_qcm_for_user(db, candidature_id, user, qcm_submit)
 
 
-@router.get("/{candidature_id}/qcm/result", response_model=QCMResultRead, summary="Consultation du resultat du QCM")
-def get_qcm_result_endpoint(candidature_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> QCMResultRead:
+@router.get("/{candidature_id}/qcm/result", response_model=QCMResultRead | None, summary="Consultation du resultat du QCM")
+def get_qcm_result_endpoint(candidature_id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> QCMResultRead | None:
     return get_qcm_result_for_user(db, candidature_id, user)
 
 

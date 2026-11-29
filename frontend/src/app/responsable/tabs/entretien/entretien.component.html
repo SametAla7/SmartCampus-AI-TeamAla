@@ -1,6 +1,6 @@
 <div class="interview-page">
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">âœ¦</span><strong>SmartCampus AI</strong></div>
+    <div class="brand"><span class="brand-mark">✦</span><strong>SmartCampus AI</strong></div>
     <span class="role-badge">Responsable</span>
     <div class="top-actions"><span>FR</span><span>TN</span><button>Auto</button><button class="avatar" (click)="logout()">{{ initials }}</button></div>
   </header>
@@ -8,7 +8,7 @@
   <div class="layout">
     <aside class="sidebar">
       <strong>Responsable</strong><small>IIT / ISB</small>
-      <nav><button class="active">â–£ <span>Entretiens Ã  venir</span></button><button>â–¤ <span>Dossiers prÃªts</span></button><button>â˜· <span>RÃ©sultats saisis</span></button><button>âœ‰ <span>Invitations</span></button></nav>
+      <nav aria-label="Navigation des entretiens"><button type="button" (click)="goTo('entretiens-list')">&#9635; <span>Mes entretiens</span></button><button type="button" (click)="goTo('candidat-dossier')">&#9634; <span>Dossier candidat</span></button><button type="button" (click)="goTo('candidat-qcm')">&#9719; <span>R&#233;sultat QCM</span></button><button type="button" (click)="goTo('candidat-complements')">&#9993; <span>Compl&#233;ments</span></button></nav>
       <div class="profile">{{ userName }}<small>Responsable</small></div>
     </aside>
 
@@ -16,44 +16,49 @@
       <div *ngIf="loading" class="state">Chargement des entretiens...</div>
       <div *ngIf="error" class="error">{{ error }}</div>
       <ng-container *ngIf="!loading && !error">
-        <div class="heading" *ngIf="candidature; else emptyHeading">
-          <div><h1>Entretien Â· Candidat {{ candidature.candidat_id.slice(0, 8) }}</h1><p>{{ candidature.parcours.nom }} ({{ candidature.parcours.etablissement }}) Â· {{ selected?.date | date:'d MMMM yyyy, HH:mm' }}</p></div>
-          <strong class="ready">{{ selected?.approuve ? 'Entretien approuvÃ©' : 'Dossier prÃªt' }}</strong>
-        </div>
-        <ng-template #emptyHeading><div class="heading"><div><h1>Mes entretiens</h1><p>Consultez les dossiers et prÃ©parez les rendez-vous.</p></div></div></ng-template>
+        <div class="heading" *ngIf="candidature; else emptyHeading"><div><h1>Candidature &middot; Candidat {{ candidature.candidat_id.slice(0, 8) }}</h1><p>{{ candidature.parcours.nom }} ({{ candidature.parcours.etablissement }}) &middot; {{ selected?.date ? (selected?.date | date:'d MMMM yyyy, HH:mm') : 'Entretien non planifi&#233;' }}</p></div><strong class="ready">{{ selected?.approuve ? 'Entretien approuv&#233;' : selected ? 'Entretien &#224; approuver' : '&#192; planifier' }}</strong></div>
+        <ng-template #emptyHeading><div class="heading"><div><h1>Mes entretiens</h1><p>Consultez les dossiers et préparez les rendez-vous.</p></div></div></ng-template>
 
-        <div class="board" *ngIf="selected && candidature; else noInterviews">
-          <section class="candidate-card">
-            <h2>âœ¦ SynthÃ¨se du parcours</h2>
-            <p>Le candidat est inscrit au parcours <strong>{{ candidature.parcours.nom }}</strong> de lâ€™Ã©tablissement {{ candidature.parcours.etablissement }}.</p>
-            <div class="facts"><span>Statut<strong>{{ candidature.statut }}</strong></span><span>Date du rendez-vous<strong>{{ selected.date | date:'d MMM yyyy, HH:mm' }}</strong></span><span>QCM<strong>{{ qcm?.score ?? 'â€”' }} / 100</strong></span></div>
-            <h3>Demandes de complÃ©ment</h3>
-            <div *ngFor="let request of complements" class="request"><strong>{{ request.statut }}</strong><span>{{ request.contenu }}</span></div>
-            <p *ngIf="!complements.length" class="muted">Aucune demande de complÃ©ment.</p>
+        <div class="board" *ngIf="candidature; else noInterviews">
+          <section id="candidat-dossier" class="candidate-card">
+            <h2>✦ Synthèse du parcours</h2>
+            <p>Le candidat est inscrit au parcours <strong>{{ candidature.parcours.nom }}</strong> de l’établissement {{ candidature.parcours.etablissement }}.</p>
+            <div class="facts"><span>Statut<strong>{{ candidature.statut }}</strong></span><span>Date du rendez-vous<strong>{{ selected?.date ? (selected?.date | date:'d MMM yyyy, HH:mm') : 'Non planifi&#233;' }}</strong></span><span>QCM<strong>{{ qcm?.score ?? '&mdash;' }} / 100</strong></span></div>
+            <h3>Demandes de complément</h3>
+            <div *ngFor="let request of complements" class="request"><strong>{{ request.type_document === 'CHANGEMENT_CRENEAU' ? 'Demande de changement de cr&#233;neau' : request.statut }} &middot; {{ request.statut }}</strong><span>{{ request.contenu }}</span><small *ngIf="request.type_document === 'CHANGEMENT_CRENEAU' && request.statut === 'EN_ATTENTE'">Choisissez une nouvelle date dans la section de planification.</small><small *ngIf="request.type_document === 'CHANGEMENT_CRENEAU' && request.statut === 'TRAITEE'">Nouvelle date propos&#233;e au candidat.</small></div>
+            <p *ngIf="!complements.length" class="muted">Aucune demande de complément.</p>
+            <h3>Documents transmis par le candidat</h3>
+            <p *ngIf="documentsLoading" class="muted">Chargement des documents...</p>
+            <div *ngFor="let document of documents" class="document-row">
+              <div><strong>{{ document.nom }}</strong><small>Transmis le {{ document.date_ajout | date:'d MMMM yyyy' }}<span *ngIf="document.taille_octets"> &middot; {{ (document.taille_octets / 1024) | number:'1.0-0' }} Ko</span></small></div>
+              <button type="button" class="document-download" (click)="downloadDocument(document)">T&#233;l&#233;charger</button>
+            </div>
+            <p *ngIf="!documentsLoading && !documents.length && !documentsError" class="muted">Aucun document transmis pour cette candidature.</p>
+            <div *ngIf="documentsError" class="error">{{ documentsError }}</div>
           </section>
-          <section class="qcm-card">
-            <h2>RÃ©sultat du QCM</h2>
-            <strong class="score">{{ qcm?.score ?? 'â€”' }}<small>/100</small></strong>
-            <p *ngIf="detailsLoading">Chargement...</p><p *ngIf="!detailsLoading && !qcm">QCM non rÃ©alisÃ©.</p>
-            <p *ngIf="qcm">RÃ©sultat enregistrÃ© le {{ qcm.date | date:'d MMMM yyyy' }}.</p>
+          <section id="candidat-qcm" class="qcm-card">
+            <h2>Résultat du QCM</h2>
+            <strong class="score">{{ qcm?.score ?? '—' }}<small>/100</small></strong>
+            <p *ngIf="detailsLoading">Chargement...</p><p *ngIf="!detailsLoading && !qcm">QCM non réalisé.</p>
+            <p *ngIf="qcm">Résultat enregistré le {{ qcm.date | date:'d MMMM yyyy' }}.</p>
           </section>
-          <aside class="result-card">
-            <h2>Suivi de lâ€™entretien</h2>
-            <p>Rendez-vous : <strong>{{ selected.date | date:'EEEE d MMMM Ã  HH:mm' }}</strong></p>
-            <button class="primary" (click)="approve()" [disabled]="saving || selected.approuve">{{ selected.approuve ? 'Entretien approuvÃ©' : 'Envoyer une approbation au candidat' }}</button>
-            <label>Demander un complÃ©ment<textarea [(ngModel)]="complement" rows="3" placeholder="Informations ou document manquant"></textarea></label>
+          <aside id="candidat-complements" class="result-card">
+            <h2>Suivi de l’entretien</h2>
+            <p>Rendez-vous : <strong>{{ selected?.date ? (selected?.date | date:'EEEE d MMMM &#224; HH:mm') : 'Aucun entretien planifi&#233;' }}</strong></p>
+            <button *ngIf="selected" class="primary" (click)="approve()" [disabled]="saving || selected.approuve">{{ selected.approuve ? 'Entretien approuvé' : 'Envoyer une approbation au candidat' }}</button>
+            <label>Demander un complément<textarea [(ngModel)]="complement" rows="3" placeholder="Informations ou document manquant"></textarea></label>
             <button class="secondary" (click)="requestComplement()" [disabled]="saving || !complement.trim()">Envoyer la demande</button>
             <div *ngIf="actionError" class="error">{{ actionError }}</div>
           </aside>
         </div>
 
         <section class="schedule-card" *ngIf="candidature">
-          <h2>Planifier un entretien pour cette candidature</h2>
-          <div><input type="datetime-local" [(ngModel)]="newDate"><button class="primary" (click)="schedule()" [disabled]="saving || !newDate">Planifier</button></div>
+          <h2>{{ selected ? 'Proposer une nouvelle date d’entretien' : 'Planifier un entretien pour cette candidature' }}</h2>
+          <div><input type="datetime-local" [(ngModel)]="newDate"><button class="primary" (click)="schedule()" [disabled]="saving || !newDate">{{ selected ? 'Enregistrer la nouvelle date' : 'Planifier' }}</button></div>
         </section>
 
-        <ng-template #noInterviews><section class="empty">Aucun entretien ne vous est actuellement attribuÃ©.</section></ng-template>
-        <div class="interview-list" *ngIf="entretiens.length > 1"><h2>Autres entretiens</h2><button *ngFor="let entretien of entretiens" (click)="select(entretien)" [class.active]="selected?.id === entretien.id">Candidat {{ entretien.candidature_id.slice(0, 8) }} Â· {{ entretien.date | date:'d MMM, HH:mm' }}</button></div>
+        <ng-template #noInterviews><section id="entretiens-list" class="empty">Aucune candidature ne vous est actuellement attribu&#233;e.</section></ng-template>
+        <div id="entretiens-list" class="interview-list" *ngIf="candidatures.length"><h2>Mes candidatures ({{ candidatures.length }})</h2><button *ngFor="let item of candidatures" type="button" (click)="selectCandidature(item)" [class.active]="candidature?.id === item.id">Candidat {{ item.candidat_id.slice(0, 8) }} &middot; {{ item.parcours.nom }} <span *ngIf="entretienByCandidature.get(item.id) as entretien">&middot; {{ entretien.date | date:'d MMM, HH:mm' }}</span><span *ngIf="!entretienByCandidature.has(item.id)">&middot; Entretien &#224; planifier</span></button></div>
       </ng-container>
     </section>
   </div>
