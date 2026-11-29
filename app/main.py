@@ -36,28 +36,26 @@ async def lifespan(app: FastAPI):
             f"(type={diag.get('type')} host={diag.get('host')} database={diag.get('database')}). "
             "Verifiez DATABASE_URL/DATABASE_URL_DIRECT dans le .env du projet, reseau et SSL."
         )
-    # Migration additive for existing databases before SQLAlchemy creates new indexes.
-    try:
-        _ensure_user_auth_columns()
-    except Exception as exc:
-        raise RuntimeError("Echec de la mise a jour du schema utilisateur.") from exc
-    # Création des tables au démarrage si activée (dev). En production, préférer les migrations Alembic.
-    try:
-        if settings.CREATE_TABLES_ON_STARTUP:
+    # Initialisation du schema au demarrage : developpement uniquement.
+    # En production, CREATE_TABLES_ON_STARTUP=false : aucun DDL automatique.
+    # La gestion du schema est alors exclusivement assuree par les migrations SQL.
+    if settings.CREATE_TABLES_ON_STARTUP:
+        try:
+            _ensure_user_auth_columns()
             Base.metadata.create_all(bind=engine)
-        if inspect(engine).has_table("users"):
-            columns = {column["name"] for column in inspect(engine).get_columns("users")}
-            if "email_verified" not in columns:
-                # Existing accounts predate verification and remain usable; new public signups opt out.
-                with engine.begin() as connection:
-                    connection.execute(
-                        text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT TRUE")
-                    )
-    except Exception as exc:
-        raise RuntimeError(
-            "Echec de l'initialisation du schema au demarrage. "
-            "Verifiez les droits/schema (sans exposer d'identifiants)."
-        ) from exc
+            if inspect(engine).has_table("users"):
+                columns = {column["name"] for column in inspect(engine).get_columns("users")}
+                if "email_verified" not in columns:
+                    # Comptes existants avant la verification : restent utilisables.
+                    with engine.begin() as connection:
+                        connection.execute(
+                            text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT TRUE")
+                        )
+        except Exception as exc:
+            raise RuntimeError(
+                "Echec de l'initialisation du schema au demarrage (developpement). "
+                "Verifiez les droits/schema (sans exposer d'identifiants)."
+            ) from exc
     yield
     engine.dispose()
 

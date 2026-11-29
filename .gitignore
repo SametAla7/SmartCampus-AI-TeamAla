@@ -37,7 +37,14 @@ Thumbs.db
 # Logs
 *.log
 
+# Database backups (never commit dumps - they contain production data)
+backups/
+
 # Pytest
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Python compiled files
+__pycache__/
+*.py[cod]
