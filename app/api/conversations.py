@@ -57,6 +57,7 @@ def send_message_endpoint(
         conversation,
         message_create.contenu,
         history=history,
+        db=db,
     )
     if reply:
         create_message(db, conversation, None, reply, est_assistant=True)

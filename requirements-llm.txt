@@ -1,0 +1,2 @@
+sentence-transformers>=3.0,<6.0
+huggingface-hub>=0.20,<2.0

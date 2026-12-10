@@ -44,7 +44,10 @@ def test_conversation_requires_candidat_role(client: TestClient, db_session, mon
     assert response.status_code == 403
 
 
-def test_send_message_without_chatbot_returns_503(client: TestClient, db_session) -> None:
+def test_send_message_without_chatbot_returns_503(client: TestClient, db_session, monkeypatch) -> None:
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "CHATBOT_ENABLED", False)
     token_response, _ = create_candidate_token(client, db_session)
     conversation = create_conversation(client, token_response["access_token"])
 
@@ -61,8 +64,9 @@ def test_send_message_with_configured_chatbot(client: TestClient, db_session, mo
     monkeypatch.setattr("app.services.chatbot_service.is_chatbot_configured", lambda: True)
     captured = {}
 
-    def generate_reply(conversation, contenu, history=None):
+    def generate_reply(conversation, contenu, history=None, db=None):
         captured["history"] = history
+        captured["db"] = db
         return "reponse du chatbot"
 
     monkeypatch.setattr("app.services.chatbot_service.generate_reply", generate_reply)
