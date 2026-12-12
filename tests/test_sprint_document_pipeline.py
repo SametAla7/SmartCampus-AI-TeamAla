@@ -109,5 +109,7 @@ def test_knowledge_document_routes_are_role_restricted_and_audited(client: TestC
 
 
 def test_candidate_document_api_remains_separate(client: TestClient):
-    # Existing candidate endpoints remain mounted; manager APIs use a distinct path.
-    assert any(route.path == "/api/candidatures/{candidature_id}/documents" for route in client.app.routes)
+    # Inspect the public API schema, not FastAPI's internal route implementation.
+    paths = client.app.openapi()["paths"]
+    assert "/api/candidatures/{candidature_id}/documents" in paths
+    assert "/api/documents/knowledge" in paths
