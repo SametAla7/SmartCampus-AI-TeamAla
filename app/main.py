@@ -1,6 +1,7 @@
 """Point d'entree de l'application SmartCampus AI."""
 
 import logging
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -12,13 +13,17 @@ from app.api import admin, auth, candidatures, conversations, dashboard, documen
 from app.core.config import settings
 from app.core.errors import APIError
 from app.db.base import Base
+from app.db.migrations import ensure_document_catalog_schema
 from app.db.session import db_diagnostics, engine
+from app.services.document_worker import run_background_maintenance
+import app.models  # register all ORM models before schema creation
 
 logger = logging.getLogger("smartcampus")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    worker_task = None
     diag = db_diagnostics()
     # Safe diagnostic only (no credentials/URL/password).
     logger.info(
@@ -45,6 +50,7 @@ async def lifespan(app: FastAPI):
     try:
         if settings.CREATE_TABLES_ON_STARTUP:
             Base.metadata.create_all(bind=engine)
+        ensure_document_catalog_schema(engine)
         if inspect(engine).has_table("users"):
             columns = {column["name"] for column in inspect(engine).get_columns("users")}
             if "email_verified" not in columns:
@@ -58,7 +64,17 @@ async def lifespan(app: FastAPI):
             "Echec de l'initialisation du schema au demarrage. "
             "Verifiez les droits/schema (sans exposer d'identifiants)."
         ) from exc
-    yield
+    if settings.DOCUMENT_SYNC_WORKER_ENABLED:
+        worker_task = asyncio.create_task(run_background_maintenance(), name="smartcampus-document-worker")
+    try:
+        yield
+    finally:
+        if worker_task is not None:
+            worker_task.cancel()
+            try:
+                await worker_task
+            except asyncio.CancelledError:
+                pass
     engine.dispose()
 
 

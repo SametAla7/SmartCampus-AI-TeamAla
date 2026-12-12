@@ -38,6 +38,7 @@ def isolate_external_services(monkeypatch) -> None:
     monkeypatch.setattr(settings, "SMTP_HOST", None)
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", None)
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", None)
+    monkeypatch.setattr(settings, "DOCUMENT_SYNC_WORKER_ENABLED", False)
 
 
 @pytest.fixture()

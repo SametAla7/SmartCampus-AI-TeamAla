@@ -1,0 +1,74 @@
+<section class="documents-page">
+  <header class="page-heading">
+    <div><p class="eyebrow">ESPACE {{ role === 'ADMINISTRATEUR' ? 'ADMINISTRATEUR' : 'RESPONSABLE' }}</p><h1>Documents institutionnels</h1><p class="subtitle">Gérez les sources publiées pour l’assistant d’orientation IIT et ISB.</p></div>
+    <button class="primary" type="button" (click)="openCreate()">＋ Ajouter un document</button>
+  </header>
+
+  <div class="notice error" *ngIf="error" role="alert"><span>{{ error }}</span><button type="button" aria-label="Fermer" (click)="error = ''">×</button></div>
+  <div class="notice success" *ngIf="success" role="status"><span>{{ success }}</span><button type="button" aria-label="Fermer" (click)="success = ''">×</button></div>
+
+  <div class="workspace">
+    <section class="panel library-panel">
+      <div class="panel-heading"><div><h2>Bibliothèque documentaire</h2><p>{{ documents.length }} document(s) dans le catalogue</p></div></div>
+      <div class="filters">
+        <label class="search"><span aria-hidden="true">⌕</span><input [(ngModel)]="search" placeholder="Rechercher un document" aria-label="Rechercher un document"></label>
+        <select [(ngModel)]="filter" aria-label="Filtrer par publication"><option value="ALL">Tous les statuts</option><option value="BROUILLON">Brouillons</option><option value="PUBLIE">Publiés</option><option value="RETIRE">Retirés</option></select>
+      </div>
+      <div *ngIf="loading" class="empty-state">Chargement des documents…</div>
+      <div *ngIf="!loading && filteredDocuments.length === 0" class="empty-state"><span class="empty-icon">▤</span><strong>Aucun document trouvé</strong><span>Ajoutez un guide PDF ou DOCX pour commencer.</span></div>
+      <div class="document-list" *ngIf="!loading && filteredDocuments.length">
+        <button class="document-row" type="button" *ngFor="let doc of filteredDocuments; trackBy: trackDocument" [class.selected]="selected?.id === doc.id" (click)="select(doc)">
+          <span class="file-icon" [class.pdf]="doc.type === 'application/pdf'">{{ doc.type === 'application/pdf' ? 'PDF' : 'DOCX' }}</span>
+          <span class="document-info"><strong>{{ doc.titre }}</strong><small>{{ doc.institution }}<ng-container *ngIf="doc.categorie"> · {{ doc.categorie }}</ng-container> · v{{ doc.version_courante }}</small></span>
+          <span class="status" [class.published]="doc.statut_publication === 'PUBLIE'" [class.retired]="doc.statut_publication === 'RETIRE'">{{ doc.statut_publication === 'PUBLIE' ? 'Publié' : doc.statut_publication === 'RETIRE' ? 'Retiré' : 'Brouillon' }}</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel detail-panel" *ngIf="selected; else selectHint">
+      <div class="detail-heading"><div><span class="eyebrow">{{ selected.institution }} · {{ selected.categorie }}</span><h2>{{ selected.titre }}</h2><p>{{ selected.nom }} · {{ formatSize(selected.taille_octets || 0) }}</p></div><div class="detail-actions"><button class="secondary" type="button" (click)="edit(selected)" [disabled]="selected.statut_publication === 'RETIRE'">Modifier</button><button class="danger-button" type="button" (click)="retire(selected)" [disabled]="retiring || selected.statut_publication === 'RETIRE'">{{ retiring ? 'Retrait…' : 'Retirer' }}</button></div></div>
+
+      <div class="extraction-state" [class.failed]="selected.etat_extraction === 'ECHEC'" [class.complete]="selected.etat_extraction === 'COMPLETE'">
+        <span class="state-dot"></span><div><strong>Indexation : {{ selected.etat_extraction || 'En attente' }}</strong><small *ngIf="selected.message_extraction">{{ selected.message_extraction }}</small><small *ngIf="!selected.message_extraction">Le statut se met à jour automatiquement.</small></div>
+      </div>
+
+      <div class="section-title"><div><h3>Versions du fichier</h3><p>Une nouvelle version reste en brouillon jusqu’à sa publication.</p></div></div>
+      <div class="version-list">
+        <article class="version-row" *ngFor="let version of versions; trackBy: trackVersion">
+          <div class="version-main"><span class="version-number">v{{ version.numero }}</span><div><strong>{{ version.nom_original }}</strong><small>{{ version.date_creation | date:'d MMM yyyy, HH:mm' }} · {{ formatSize(version.taille_octets) }}</small></div></div>
+          <div class="version-status"><span class="status" [class.published]="selected.statut_publication === 'PUBLIE' && version.numero === selected.version_courante">{{ version.etat_extraction === 'COMPLETE' ? (version.numero === selected.version_courante && selected.statut_publication === 'PUBLIE' ? 'Publié' : 'Prêt à publier') : version.etat_extraction === 'INCOMPLETE' ? 'Extraction partielle' : version.etat_extraction === 'ECHEC' ? 'Échec' : version.etat_extraction === 'EN_COURS' ? 'En cours' : 'En attente' }}</span>
+            <button class="text-button" type="button" (click)="download(version)">Télécharger</button>
+            <button class="publish-button" type="button" *ngIf="version.etat_extraction === 'COMPLETE' || version.etat_extraction === 'INCOMPLETE'" [disabled]="publishingVersion !== null || (selected.statut_publication === 'PUBLIE' && selected.version_courante === version.numero)" (click)="publish(version)">{{ publishingVersion === version.numero ? 'Publication…' : 'Publier' }}</button>
+            <button class="retry-button" type="button" *ngIf="jobForVersion(version.id)?.statut === 'FAILED'" [disabled]="retryingJob !== null" (click)="retry(jobForVersion(version.id)!)">Relancer</button>
+          </div>
+          <small class="extraction-warning" *ngIf="version.message_extraction">{{ version.message_extraction }}</small>
+        </article>
+      </div>
+
+      <form class="new-version" (ngSubmit)="uploadVersion()" *ngIf="selected.statut_publication !== 'RETIRE'">
+        <div><strong>Ajouter une version</strong><small>PDF ou DOCX, 10 Mo maximum</small></div>
+        <label class="file-picker"><input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="chooseFile($event, 'version')"><span>{{ versionFile?.name || 'Choisir un fichier' }}</span></label>
+        <button class="secondary" type="submit" [disabled]="!versionFile || uploadingVersion">{{ uploadingVersion ? 'Envoi…' : 'Envoyer' }}</button>
+      </form>
+
+      <div class="section-title audit-title"><div><h3>Historique des actions</h3><p>Journal des modifications et publications</p></div></div>
+      <div class="audit-list"><div class="audit-row" *ngFor="let event of auditEvents"><span class="audit-dot"></span><div><strong>{{ auditLabel(event.action) }}</strong><small>{{ event.date_creation | date:'d MMM yyyy, HH:mm' }}</small></div><span *ngIf="event.details['version_publiee']">Version {{ event.details['version_publiee'] }}</span></div><p class="muted" *ngIf="auditEvents.length === 0">Aucune action enregistrée.</p></div>
+
+      <div class="section-title jobs-title" *ngIf="jobs.length"><div><h3>Traitements récents</h3><p>Suivi de la synchronisation avec la base documentaire</p></div></div>
+      <div class="job-list"><article class="job-row" *ngFor="let job of jobs; trackBy: trackJob"><span class="status" [class.published]="job.statut === 'SUCCESS'" [class.retired]="job.statut === 'FAILED'">{{ job.statut }}</span><span>{{ job.operation }}</span><small>{{ job.tentatives }}/{{ job.max_tentatives }} tentative(s)</small><button class="retry-button" type="button" *ngIf="job.statut === 'FAILED'" [disabled]="retryingJob !== null" (click)="retry(job)">{{ retryingJob === job.id ? 'Relance…' : 'Relancer' }}</button><small class="job-error" *ngIf="job.derniere_erreur">{{ job.derniere_erreur }}</small></article></div>
+    </section>
+    <ng-template #selectHint><section class="panel select-hint"><span class="empty-icon">▤</span><strong>Sélectionnez un document</strong><span>Ses versions, son statut de traitement et son historique apparaîtront ici.</span></section></ng-template>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="showForm" (click)="$event.target === $event.currentTarget && closeForm()">
+    <section class="modal" role="dialog" aria-modal="true" [attr.aria-labelledby]="'document-form-title'">
+      <div class="modal-heading"><div><p class="eyebrow">CATALOGUE DOCUMENTAIRE</p><h2 id="document-form-title">{{ selected ? 'Modifier les informations' : 'Ajouter un document' }}</h2></div><button type="button" class="close-button" aria-label="Fermer" (click)="closeForm()">×</button></div>
+      <p class="modal-subtitle">Les documents restent en brouillon jusqu’à leur publication explicite.</p>
+      <form (ngSubmit)="save()"><label>Titre<input name="title" [(ngModel)]="form.titre" required maxlength="255" placeholder="Ex. Guide des admissions"></label><label>Catégorie<input name="category" [(ngModel)]="form.categorie" required maxlength="80" placeholder="Ex. Admission, Formation, Frais"></label>
+        <div class="form-row"><label>Établissement<select name="institution" [(ngModel)]="form.institution" required><option value="IIT">IIT</option><option value="ISB">ISB</option></select></label><label>Formation associée<select name="formation" [(ngModel)]="form.parcours_id"><option value="">Toutes les formations</option><option *ngFor="let formation of formations" [value]="formation.id" [disabled]="formation.etablissement !== form.institution">{{ formation.nom }} ({{ formation.etablissement }})</option></select></label></div>
+        <label *ngIf="!selected">Fichier PDF ou DOCX<input class="native-file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="chooseFile($event, 'new')" required><small *ngIf="selectedFile">Fichier choisi : {{ selectedFile.name }} ({{ formatSize(selectedFile.size) }})</small></label>
+        <div class="modal-actions"><button type="button" class="secondary" (click)="closeForm()">Annuler</button><button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Enregistrement…' : selected ? 'Enregistrer' : 'Ajouter le document' }}</button></div>
+      </form>
+    </section>
+  </div>
+</section>

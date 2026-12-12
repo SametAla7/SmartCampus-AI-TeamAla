@@ -60,9 +60,51 @@ def _query_embedding(question: str) -> list[float]:
         logger.exception("Could not create a query embedding with the configured model")
         raise service_unavailable(
             "RAG_EMBEDDING_UNAVAILABLE",
-            "Impossible de charger le modèle local de recherche documentaire.",
+            "Impossible de charger le modele local de recherche documentaire.",
         ) from exc
 
+
+def embed_texts(texts: list[str], batch_size: int = 16) -> list[list[float]]:
+    """Embed document chunks with the same pinned, normalized encoder as chat queries."""
+    if not texts:
+        return []
+    try:
+        encoded = _load_embedding_model().encode(texts, batch_size=batch_size, normalize_embeddings=True)
+        vectors = encoded.tolist()
+        if len(vectors) != len(texts):
+            raise ValueError("The encoder returned a different number of vectors than input texts")
+        normalized = [[float(value) for value in vector] for vector in vectors]
+        if any(
+            len(vector) != EMBEDDING_DIMENSIONS or not all(math.isfinite(value) for value in vector)
+            for vector in normalized
+        ):
+            raise ValueError(f"Expected {EMBEDDING_DIMENSIONS} finite values for every vector")
+        return normalized
+    except ValueError:
+        raise
+    except Exception as exc:
+        logger.exception("Could not embed document chunks")
+        raise service_unavailable(
+            "RAG_EMBEDDING_UNAVAILABLE",
+            "Impossible de charger le modele local pour indexer ce document.",
+        ) from exc
+
+
+_PUBLISHED_DOCUMENT_FILTER = """
+AND (
+    rag_chunks.document_version_id IS NULL
+    OR EXISTS (
+        SELECT 1
+        FROM document_versions AS dv
+        JOIN documents AS d ON d.id = dv.document_id
+        WHERE dv.id = rag_chunks.document_version_id
+          AND dv.statut = 'DISPONIBLE'
+          AND d.statut = 'ACTIF'
+          AND d.statut_publication = 'PUBLIE'
+          AND d.version_courante = dv.numero
+    )
+)
+"""
 
 def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
     """Use pgvector cosine search, exact specialization codes, and institution hints."""
@@ -88,6 +130,7 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
                       1 - (embedding <=> CAST(:query_embedding AS vector)) AS similarity
                FROM rag_chunks
                WHERE statut = 'ACTIVE'
+                 {_PUBLISHED_DOCUMENT_FILTER}
                  AND 1 - (embedding <=> CAST(:query_embedding AS vector)) >= :min_similarity
                  {institution_clause}
                ORDER BY embedding <=> CAST(:query_embedding AS vector)
@@ -112,6 +155,7 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
                           1 - (embedding <=> CAST(:query_embedding AS vector)) AS similarity
                    FROM rag_chunks
                    WHERE statut = 'ACTIVE'
+                     {_PUBLISHED_DOCUMENT_FILTER}
                      AND chunk_type IN ('specialization', 'specializations')
                      {list_institution_clause}
                    ORDER BY institution, content
@@ -125,10 +169,11 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
     if _INSTITUTION_COMPARISON_TERMS.search(question) and mentions_iit and mentions_isb:
         institution_result = db.execute(
             text(
-                """SELECT content, institution, source_file, chunk_type,
+                f"""SELECT content, institution, source_file, chunk_type,
                           1 - (embedding <=> CAST(:query_embedding AS vector)) AS similarity
                    FROM rag_chunks
                    WHERE statut = 'ACTIVE' AND chunk_type = 'institution'
+                     {_PUBLISHED_DOCUMENT_FILTER}
                    ORDER BY institution
                    LIMIT 10"""
             ),
@@ -153,6 +198,7 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
                           1 - (embedding <=> CAST(:query_embedding AS vector)) AS similarity
                    FROM rag_chunks
                    WHERE statut = 'ACTIVE' AND chunk_type = 'formation'
+                     {_PUBLISHED_DOCUMENT_FILTER}
                      AND (content ILIKE '%bac%' OR content ILIKE '%baccalaur%')
                      {bac_path_institution_clause}
                    ORDER BY embedding <=> CAST(:query_embedding AS vector)
@@ -175,6 +221,7 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
                           1 - (embedding <=> CAST(:query_embedding AS vector)) AS similarity
                    FROM rag_chunks
                    WHERE statut = 'ACTIVE'
+                     {_PUBLISHED_DOCUMENT_FILTER}
                      AND ({code_predicates})
                      {institution_clause}
                    ORDER BY embedding <=> CAST(:query_embedding AS vector)

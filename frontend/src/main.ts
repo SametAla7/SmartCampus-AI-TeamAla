@@ -18,6 +18,7 @@ const routes: Routes = [
   { path: 'qcm', loadComponent: () => import('./app/qcm/qcm.component').then(m => m.QcmComponent) },
   { path: 'dossier', loadComponent: () => import('./app/dossier/dossier.component').then(m => m.DossierComponent) },
   { path: 'responsable', loadComponent: () => import('./app/responsable/responsable.component').then(m => m.ResponsableComponent) },
+  { path: 'documents', loadComponent: () => import('./app/documents/document-management.component').then(m => m.DocumentManagementComponent) },
   { path: 'administration', loadComponent: () => import('./app/administration/administration.component').then(m => m.AdministrationComponent) },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
