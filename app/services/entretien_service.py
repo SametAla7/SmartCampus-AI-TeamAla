@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.errors import bad_request, conflict, forbidden, not_found
@@ -17,8 +18,8 @@ from app.services.candidature_service import can_access_candidature
 
 
 def create_entretien(db: Session, candidature_id: UUID, user: User, data: EntretienCreate) -> Entretien:
-    if user.role != UserRole.RESPONSABLE_ENTRETIEN and user.role != UserRole.ADMINISTRATEUR:
-        raise forbidden("FORBIDDEN_ROLE", "Seul un responsable d'entretien peut organiser un entretien.")
+    if user.role != UserRole.RESPONSABLE and user.role != UserRole.ADMINISTRATEUR:
+        raise forbidden("FORBIDDEN_ROLE", "Seul un responsable peut organiser un entretien.")
     candidature = db.query(Candidature).filter(Candidature.id == candidature_id).first()
     if candidature is None:
         raise not_found("CANDIDATURE_NOT_FOUND", "Candidature introuvable.")
@@ -47,18 +48,20 @@ def get_entretien(db: Session, entretien_id: UUID) -> Entretien:
 def list_entretiens(db: Session, user: User) -> list[Entretien]:
     if user.role == UserRole.CANDIDAT:
         return db.query(Entretien).join(Candidature, Candidature.id == Entretien.candidature_id).filter(Candidature.candidat_id == user.id).all()
-    if user.role == UserRole.RESPONSABLE_ACADEMIQUE:
-        return db.query(Entretien).join(Candidature, Candidature.id == Entretien.candidature_id).filter(Candidature.responsable_academique_id == user.id).all()
-    if user.role == UserRole.RESPONSABLE_ENTRETIEN:
-        return db.query(Entretien).filter(Entretien.responsable_entretien_id == user.id).all()
+    if user.role == UserRole.RESPONSABLE:
+        return db.query(Entretien).join(Candidature, Candidature.id == Entretien.candidature_id).filter(
+            or_(Candidature.responsable_id == user.id, Entretien.responsable_entretien_id == user.id)
+        ).all()
     raise forbidden("FORBIDDEN_LIST", "Cette liste n'est pas accessible pour votre role.")
 
 
 def approve_entretien(db: Session, entretien_id: UUID, user: User, data: EntretienApproval) -> Entretien:
     entretien = get_entretien(db, entretien_id)
-    if user.role != UserRole.RESPONSABLE_ENTRETIEN and user.role != UserRole.ADMINISTRATEUR:
-        raise forbidden("FORBIDDEN_APPROVAL", "Seul un responsable d'entretien peut enregistrer une approbation.")
-    if user.id != entretien.responsable_entretien_id and user.role != UserRole.ADMINISTRATEUR:
+    if user.role != UserRole.RESPONSABLE and user.role != UserRole.ADMINISTRATEUR:
+        raise forbidden("FORBIDDEN_APPROVAL", "Seul un responsable peut enregistrer une approbation.")
+    candidature = db.query(Candidature).filter(Candidature.id == entretien.candidature_id).first()
+    is_assigned_responsable = candidature is not None and candidature.responsable_id == user.id
+    if user.id != entretien.responsable_entretien_id and not is_assigned_responsable and user.role != UserRole.ADMINISTRATEUR:
         raise forbidden("FORBIDDEN_APPROVAL", "Vous n'etes pas le responsable de cet entretien.")
     if entretien.approuve and not data.approuve:
         raise conflict("ENTRETIEN_ALREADY_APPROVED", "Une approbation d'entretien ne peut plus etre modifiee.")
@@ -69,9 +72,63 @@ def approve_entretien(db: Session, entretien_id: UUID, user: User, data: Entreti
     return entretien
 
 
+def request_entretien_change(db: Session, entretien_id: UUID, user: User) -> DemandeComplement:
+    """Record a candidate request to choose another interview time."""
+    entretien = get_entretien(db, entretien_id)
+    candidature = db.query(Candidature).filter(Candidature.id == entretien.candidature_id).first()
+    if user.role != UserRole.CANDIDAT or candidature is None or candidature.candidat_id != user.id:
+        raise forbidden("FORBIDDEN_DATE_REQUEST", "Seul le candidat concerne peut demander un autre creneau.")
+
+    pending_request = db.query(DemandeComplement).filter(
+        DemandeComplement.candidature_id == candidature.id,
+        DemandeComplement.type_document == "CHANGEMENT_CRENEAU",
+        DemandeComplement.statut == DemandeComplementStatut.EN_ATTENTE,
+    ).first()
+    if pending_request is not None:
+        raise conflict("DATE_CHANGE_ALREADY_REQUESTED", "Une demande de changement de creneau est deja en attente.")
+
+    request = DemandeComplement(
+        candidature_id=candidature.id,
+        contenu="Le candidat demande un autre creneau pour son entretien.",
+        type_document="CHANGEMENT_CRENEAU",
+        statut=DemandeComplementStatut.EN_ATTENTE,
+        demande_par_id=user.id,
+    )
+    db.add(request)
+    db.commit()
+    db.refresh(request)
+    return request
+
+
+def reschedule_entretien(db: Session, entretien_id: UUID, user: User, data: EntretienCreate) -> Entretien:
+    """Set a new proposed interview time and resolve any pending candidate request."""
+    entretien = get_entretien(db, entretien_id)
+    candidature = db.query(Candidature).filter(Candidature.id == entretien.candidature_id).first()
+    if candidature is None:
+        raise not_found("CANDIDATURE_NOT_FOUND", "Candidature introuvable.")
+    if user.role != UserRole.ADMINISTRATEUR and (
+        user.role != UserRole.RESPONSABLE or not can_access_candidature(db, user, candidature)
+    ):
+        raise forbidden("FORBIDDEN_RESCHEDULE", "Vous ne pouvez pas modifier cet entretien.")
+
+    entretien.date = data.date
+    entretien.approuve = False
+    pending_requests = db.query(DemandeComplement).filter(
+        DemandeComplement.candidature_id == candidature.id,
+        DemandeComplement.type_document == "CHANGEMENT_CRENEAU",
+        DemandeComplement.statut == DemandeComplementStatut.EN_ATTENTE,
+    ).all()
+    for request in pending_requests:
+        request.statut = DemandeComplementStatut.TRAITEE
+
+    db.commit()
+    db.refresh(entretien)
+    return entretien
+
+
 def create_demande_complement(db: Session, candidature_id: UUID, user: User, data: DemandeComplementCreate) -> DemandeComplement:
-    if user.role != UserRole.RESPONSABLE_ENTRETIEN and user.role != UserRole.ADMINISTRATEUR:
-        raise forbidden("FORBIDDEN_DEMANDE_COMPLEMENT", "Seul un responsable d'entretien peut demander un complement.")
+    if user.role != UserRole.RESPONSABLE and user.role != UserRole.ADMINISTRATEUR:
+        raise forbidden("FORBIDDEN_DEMANDE_COMPLEMENT", "Seul un responsable peut demander un complement.")
     candidature = db.query(Candidature).filter(Candidature.id == candidature_id).first()
     if candidature is None:
         raise not_found("CANDIDATURE_NOT_FOUND", "Candidature introuvable.")

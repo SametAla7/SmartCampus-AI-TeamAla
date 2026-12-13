@@ -1,19 +1,4 @@
 services:
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: smartcampus
-      POSTGRES_USER: smartcampus
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartcampus-local}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartcampus -d smartcampus"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
   backend:
     image: ${BACKEND_IMAGE:-smartcampus-backend:local}
     build:
@@ -24,18 +9,38 @@ services:
       - .env
     environment:
       APP_ENV: ${APP_ENV:-development}
-      DATABASE_URL: postgresql+psycopg://smartcampus:${POSTGRES_PASSWORD:-smartcampus-local}@db:5432/smartcampus
+      DATABASE_URL: ${DATABASE_URL_DIRECT:?DATABASE_URL_DIRECT must be set to the hosted Prisma URL}
       JWT_SECRET: ${JWT_SECRET:-local-development-only-change-me}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://127.0.0.1:8000/api/auth/oauth/google/callback}
       CREATE_TABLES_ON_STARTUP: "true"
-      SMARTCAMPUS_ALLOW_NON_REMOTE_DB: "1"
       DOCUMENT_STORAGE_PATH: /data/documents
+      CHATBOT_ENABLED: ${CHATBOT_ENABLED:-true}
+      CHATBOT_PROVIDER: ${CHATBOT_PROVIDER:-llama_cpp}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://llm:8080/v1}
+      LLM_MODEL: ${LLM_MODEL:-iit-isb-gemma2}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-300}
+      LLM_CONTEXT_SIZE: ${LLM_CONTEXT_SIZE:-2048}
+      LLM_GPU_LAYERS: ${LLM_GPU_LAYERS:-1}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-300}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.3}
+      LLM_HISTORY_LIMIT: ${LLM_HISTORY_LIMIT:-12}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-mpnet-base-v2}
+      RAG_EMBEDDING_REVISION: ${RAG_EMBEDDING_REVISION:-4328cf26390c98c5e3c738b4460a05b95f4911f5}
+      RAG_EMBEDDING_CACHE_DIR: /root/.cache/huggingface
+      RAG_TOP_K: ${RAG_TOP_K:-5}
+      RAG_MIN_SIMILARITY: ${RAG_MIN_SIMILARITY:-0.35}
+    depends_on:
+      llm:
+        condition: service_healthy
     volumes:
       - document_data:/data/documents
+      - embedding_model_cache:/root/.cache/huggingface
     ports:
       - "127.0.0.1:8000:8000"
-    depends_on:
-      db:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health')"]
       interval: 10s
@@ -55,9 +60,48 @@ services:
       backend:
         condition: service_healthy
 
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    restart: unless-stopped
+    command:
+      - --model
+      - /models/gemma-2-9b-it-Q4_K_M.gguf
+      - --lora
+      - /models/iit-isb-adapter-f16.gguf
+      - --ctx-size
+      - ${LLM_CONTEXT_SIZE:-2048}
+      - --n-gpu-layers
+      - ${LLM_GPU_LAYERS:-1}
+      - --parallel
+      - ${LLM_PARALLEL:-1}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --alias
+      - ${LLM_MODEL:-iit-isb-gemma2}
+    volumes:
+      - type: bind
+        source: "${LLM_MODEL_DIR:?Set LLM_MODEL_DIR to the directory containing the GGUF files}/gemma-2-9b-it-Q4_K_M.gguf"
+        target: /models/gemma-2-9b-it-Q4_K_M.gguf
+        read_only: true
+      - type: bind
+        source: "${LLM_MODEL_DIR:?Set LLM_MODEL_DIR to the directory containing the GGUF files}/iit-isb-adapter-f16.gguf"
+        target: /models/iit-isb-adapter-f16.gguf
+        read_only: true
+    gpus: all
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 10m
+
 volumes:
-  postgres_data:
   document_data:
+  embedding_model_cache:
 
 
 

@@ -40,6 +40,7 @@ interface ComplementRequest {
   contenu: string;
   statut: string;
   date_demande: string;
+  type_document?: string | null;
 }
 
 @Component({
@@ -63,6 +64,9 @@ export class DossierComponent implements OnInit {
   loading = true;
   uploading = false;
   error = '';
+  dateChangeRequestSending = false;
+  dateChangeMessage = '';
+  dateChangeError = '';
 
   get userName(): string {
     return this.auth.getUser()?.nom || 'candidat';
@@ -86,6 +90,12 @@ export class DossierComponent implements OnInit {
 
   get isInterviewApproved(): boolean {
     return this.entretien?.approuve === true;
+  }
+
+  get hasPendingDateChangeRequest(): boolean {
+    return this.complements.some(request =>
+      request.type_document === 'CHANGEMENT_CRENEAU' && request.statut === 'EN_ATTENTE'
+    );
   }
 
   ngOnInit(): void {
@@ -116,6 +126,24 @@ export class DossierComponent implements OnInit {
 
   openQcm(): void {
     this.router.navigate(['/qcm']);
+  }
+
+  requestAnotherInterviewTime(): void {
+    if (!this.entretien || this.dateChangeRequestSending || this.hasPendingDateChangeRequest) return;
+    this.dateChangeRequestSending = true;
+    this.dateChangeMessage = '';
+    this.dateChangeError = '';
+    this.http.post<ComplementRequest>(`${this.apiUrl}/entretiens/${this.entretien.id}/request-date-change`, {}).subscribe({
+      next: request => {
+        this.complements = [request, ...this.complements];
+        this.dateChangeRequestSending = false;
+        this.dateChangeMessage = 'Votre demande a été envoyée au responsable.';
+      },
+      error: err => {
+        this.dateChangeRequestSending = false;
+        this.dateChangeError = err.error?.detail ?? 'La demande n’a pas pu être envoyée.';
+      }
+    });
   }
 
   logout(): void {

@@ -50,7 +50,9 @@
           <p>{{ entretien.date | date:'EEEE d MMMM · HH:mm' }}</p>
           <small>Ton rendez-vous est {{ isInterviewApproved ? 'confirmé' : 'planifié' }}.</small>
           <button class="primary">Ajouter au calendrier</button>
-          <button class="link">Demander un autre créneau</button>
+          <button class="link" type="button" (click)="requestAnotherInterviewTime()" [disabled]="dateChangeRequestSending || hasPendingDateChangeRequest">{{ hasPendingDateChangeRequest ? "Demande envoy&#233;e au responsable" : dateChangeRequestSending ? "Envoi en cours..." : "Demander un autre cr&#233;neau" }}</button>
+          <small *ngIf="dateChangeMessage">{{ dateChangeMessage }}</small>
+          <small *ngIf="dateChangeError" class="error">{{ dateChangeError }}</small>
         </section>
         <ng-template #noInterview><section class="side-card"><h2>◷ &nbsp; Mon entretien</h2><p>Le rendez-vous n’est pas encore planifié.</p><small>Tu recevras une notification dès qu’un créneau sera proposé.</small></section></ng-template>
         <section class="side-card">

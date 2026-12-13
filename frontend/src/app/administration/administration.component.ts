@@ -144,6 +144,8 @@ export class AdministrationComponent implements OnInit {
     this.router.navigate(['/login']);
   }
 
+  openDocuments(): void { this.router.navigate(['/documents']); }
+
   private loadUsers(): void {
     this.http.get<UsersResponse>(`${this.apiUrl}/users?limit=100`).subscribe({
       next: response => { this.users = response.items; this.loading = false; },

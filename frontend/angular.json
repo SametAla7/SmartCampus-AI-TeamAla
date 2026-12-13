@@ -25,7 +25,8 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "buildTarget": "smartcampus:build"
+            "buildTarget": "smartcampus:build",
+            "proxyConfig": "proxy.conf.json"
           }
         }
       }

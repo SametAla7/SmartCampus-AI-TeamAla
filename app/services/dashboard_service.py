@@ -68,8 +68,8 @@ def get_dashboard_stats(db: Session) -> DashboardStats:
 
 
 def get_dashboard(db: Session, user: User) -> DashboardStats:
-    if user.role != UserRole.DIRECTION and user.role != UserRole.ADMINISTRATEUR:
-        raise forbidden("FORBIDDEN_DASHBOARD", "Seul un utilisateur de la direction peut consulter le tableau de bord.")
+    if user.role != UserRole.RESPONSABLE and user.role != UserRole.ADMINISTRATEUR:
+        raise forbidden("FORBIDDEN_DASHBOARD", "Seul un responsable ou un administrateur peut consulter ce tableau de bord.")
     return get_dashboard_stats(db)
 
 

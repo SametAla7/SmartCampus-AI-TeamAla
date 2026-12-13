@@ -1,18 +1,18 @@
-<main class="direction-page">
+<div class="statistiques-page">
   <header class="topbar">
     <div class="brand"><span class="brand-mark">✦</span><strong>SmartCampus AI</strong></div>
-    <span class="role-badge">Direction</span>
+    <span class="role-badge">Responsable</span>
     <div class="top-actions"><span>FR</span><span>TN</span><button>Auto</button><button class="avatar" (click)="logout()">{{ initials }}</button></div>
   </header>
 
   <div class="layout">
     <aside class="sidebar">
-      <strong>Direction</strong>
-      <nav><button class="active">▥ <span>Tableau de bord</span></button><button>◷ <span>Entretiens</span></button><button>⌘ <span>Formations</span></button><button>◌ <span>Dossiers en attente</span></button></nav>
-      <div class="profile">{{ userName }}<small>Direction</small></div>
+      <strong>Responsable</strong>
+      <nav aria-label="Navigation des statistiques"><button type="button" (click)="goTo('tableau-de-bord')">&#9635; <span>Tableau de bord</span></button><button type="button" (click)="goTo('statistiques-entretiens')">&#9719; <span>Entretiens</span></button><button type="button" (click)="goTo('formations-chart')">&#8984; <span>Formations</span></button><button type="button" (click)="goTo('statistiques-attente')">&#9676; <span>Dossiers en attente</span></button></nav>
+      <div class="profile">{{ userName }}<small>Responsable</small></div>
     </aside>
 
-    <section class="workspace">
+    <section class="workspace" id="tableau-de-bord">
       <div class="heading"><div><h1>Pilotage des admissions</h1><p>Orientation, préinscription et conversion · données issues du backend.</p></div><div class="heading-actions"><span>Statistiques globales</span><button class="export" (click)="exportReport('pdf')" [disabled]="exporting">Exporter PDF</button><button class="export" (click)="exportReport('xlsx')" [disabled]="exporting">Exporter Excel</button></div></div>
       <div *ngIf="loading" class="state">Chargement des statistiques...</div>
       <div *ngIf="error" class="error">{{ error }}</div>
@@ -20,12 +20,12 @@
         <div class="metrics">
           <article><span>Candidatures</span><strong>{{ stats.total_candidatures }}</strong><small>Enregistrées dans le système</small></article>
           <article><span>Candidatures validées</span><strong>{{ validated }}</strong><small>{{ stats.candidatures_par_statut['VALIDEE'] || 0 }} dossier(s) accepté(s)</small></article>
-          <article><span>Entretiens réalisés</span><strong>{{ stats.nombre_entretiens }}</strong><small>Données des entretiens</small></article>
-          <article><span>Dossiers en attente</span><strong>{{ pending }}</strong><small>À traiter</small></article>
+          <article id="statistiques-entretiens"><span>Entretiens réalisés</span><strong>{{ stats.nombre_entretiens }}</strong><small>Données des entretiens</small></article>
+          <article id="statistiques-attente"><span>Dossiers en attente</span><strong>{{ pending }}</strong><small>À traiter</small></article>
         </div>
         <div class="charts">
           <section class="card conversion"><h2>Répartition des candidatures</h2><p>Vue selon les statuts enregistrés.</p><div class="bar-row" *ngFor="let item of stats.candidatures_par_statut | keyvalue"><span>{{ item.key }}</span><div><i [style.width.%]="stats.total_candidatures ? (item.value / stats.total_candidatures) * 100 : 0"></i></div><b>{{ item.value }}</b></div></section>
-          <section class="card formations"><h2>Formations les plus demandées</h2><p>Part des candidatures par parcours.</p><div class="bar-row" *ngFor="let item of stats.candidatures_par_parcours"><span>{{ item.nom || 'Parcours non renseigné' }}</span><div><i [style.width.%]="(item.total / maxParcoursTotal) * 100"></i></div><b>{{ item.total }}</b></div><small *ngIf="!stats.candidatures_par_parcours.length">Aucune donnée de parcours.</small></section>
+          <section id="formations-chart" class="card formations"><h2>Formations les plus demandées</h2><p>Part des candidatures par parcours.</p><div class="bar-row" *ngFor="let item of stats.candidatures_par_parcours"><span>{{ item.nom || 'Parcours non renseigné' }}</span><div><i [style.width.%]="(item.total / maxParcoursTotal) * 100"></i></div><b>{{ item.total }}</b></div><small *ngIf="!stats.candidatures_par_parcours.length">Aucune donnée de parcours.</small></section>
         </div>
         <div class="lower">
           <section class="card evolution"><h2>Évolution des candidatures</h2><p>Nombre de candidatures par mois.</p><div class="evolution-row" *ngFor="let item of stats.evolution"><span>{{ item.mois }}</span><div><i [style.width.%]="stats.total_candidatures ? (item.total / stats.total_candidatures) * 100 : 0"></i></div><b>{{ item.total }}</b></div><small *ngIf="!stats.evolution.length">Aucune évolution disponible.</small></section>
@@ -34,4 +34,5 @@
       </ng-container>
     </section>
   </div>
-</main>
+</div>
+

@@ -6,7 +6,7 @@
 ## 1. Conventions globales
 - **Base URL** : `/api` (préfixe applicatif). Auth : `Authorization: Bearer <access_token>` sauf endpoints publics indiqués.
 - **Erreurs** (format observé) : `{"detail":"...","error":{"code":"..."}}` via gestion `APIError` ; validation FastAPI/Pydantic → `422`.
-- **Rôles** (`UserRole`) : `CANDIDAT`, `RESPONSABLE_ACADEMIQUE`, `RESPONSABLE_ENTRETIEN`, `DIRECTION`, `ADMINISTRATEUR`.
+- **Rôles** (`UserRole`) : `CANDIDAT`, `RESPONSABLE`, `ADMINISTRATEUR`.
 
 ## 2. Authentification (support)
 | Méthode | Endpoint | Description | Request | Response (ex.) | Codes / erreurs | Accès | Statut |
@@ -28,10 +28,10 @@
 
 | Méthode | Endpoint | Description / objectif | Paramètres & Request | Response (ex.) | Codes / erreurs | Autorisations (code) | Statut |
 |---|---|---|---|---|---|---|---|
-| POST | `/api/candidatures` | Déposer une candidature sur un parcours. | JSON `{ "parcours_id": "<uuid>" }` | `201` `CandidatureRead` `{id,candidat_id,parcours{...},date_depot,statut,responsable_academique_id,decision}` | 403 rôle, 404 parcours, 422 | **CANDIDAT** uniquement | Implémenté/fonctionnel (code) |
-| GET | `/api/candidatures` | Lister candidatures selon rôle (pagination/filtres). | Query `statut?`, `parcours_id?`, `page=1`, `limit=20` | `CandidatureListResponse` `{items,total,page,limit}` | 403 liste non accessible | **CANDIDAT** (ses dossiers), **RESPONSABLE_ACADEMIQUE** (assignés), **ADMINISTRATEUR** (tous). `RESPONSABLE_ENTRETIEN`/autres : refus liste globale (code) | Implémenté/fonctionnel (code) |
-| GET | `/api/candidatures/{candidature_id}` | Consulter un dossier. | Path `candidature_id` | `CandidatureRead` | 403 accès refusé, 404 | Accès contrôlé par `can_access_candidature` : admin ; candidat propriétaire ; responsable académique assigné ; responsable entretien lié à un entretien du dossier | Implémenté/fonctionnel (code) |
-| PATCH | `/api/candidatures/{candidature_id}/decision` | Décision académique (accepter/rejeter/réorienter). | JSON `{decision:"ACCEPTER|REJETER|REORIENTER", commentaire?, parcours_destination_id?}` | `CandidatureRead` | 400 (réorientation invalide), 403, 404, 409 si pas `EN_ATTENTE` | **RESPONSABLE_ACADEMIQUE** ou **ADMINISTRATEUR** (vérifié dans service) | Implémenté, non vérifié E2E |
+| POST | `/api/candidatures` | Déposer une candidature sur un parcours. | JSON `{ "parcours_id": "<uuid>" }` | `201` `CandidatureRead` `{id,candidat_id,parcours{...},date_depot,statut,responsable_id,decision}` | 403 rôle, 404 parcours, 422 | **CANDIDAT** uniquement | Implémenté/fonctionnel (code) |
+| GET | `/api/candidatures` | Lister candidatures selon rôle (pagination/filtres). | Query `statut?`, `parcours_id?`, `page=1`, `limit=20` | `CandidatureListResponse` `{items,total,page,limit}` | 403 liste non accessible | **CANDIDAT** (ses dossiers), **RESPONSABLE** (assignés ou avec entretien), **ADMINISTRATEUR** (tous) | Implémenté/fonctionnel (code) |
+| GET | `/api/candidatures/{candidature_id}` | Consulter un dossier. | Path `candidature_id` | `CandidatureRead` | 403 accès refusé, 404 | Accès contrôlé par `can_access_candidature` : admin ; candidat propriétaire ; responsable assigné ou lié à un entretien du dossier | Implémenté/fonctionnel (code) |
+| PATCH | `/api/candidatures/{candidature_id}/decision` | Décision de candidature (accepter/rejeter/réorienter). | JSON `{decision:"ACCEPTER|REJETER|REORIENTER", commentaire?, parcours_destination_id?}` | `CandidatureRead` | 400 (réorientation invalide), 403, 404, 409 si pas `EN_ATTENTE` | **ADMINISTRATEUR** uniquement. Le rôle Responsable n'a pas accès à cette décision. | Implémenté, non vérifié E2E |
 | GET | `/api/candidatures/{candidature_id}/qcm` | Consulter QCM associé. | Path | `QCMRead` | 403, 404 | Même contrôle d’accès dossier | Implémenté, non vérifié E2E |
 | POST | `/api/candidatures/{candidature_id}/qcm/submit` | Soumettre QCM (1 passage, score figé). | `QCMSubmit` `{score:0..100}` | `201` `QCMRead` | 403, 404, 409 déjà soumis | Accès dossier (candidat/acteurs autorisés) | Implémenté, non vérifié E2E |
 | GET | `/api/candidatures/{candidature_id}/qcm/result` | Résultat QCM. | Path | `QCMResultRead` | 403, 404 | Accès dossier | Implémenté, non vérifié E2E |

@@ -156,6 +156,33 @@ class Settings(BaseSettings):
     CHATBOT_ENABLED: bool = False
     CHATBOT_PROVIDER: Optional[str] = None
     CHATBOT_API_KEY: Optional[str] = None
+    COLAB_INFERENCE_URL: Optional[str] = None
+    COLAB_INFERENCE_CHAT_ENDPOINT: str = "/chat"
+    COLAB_INFERENCE_API_KEY: Optional[str] = None
+    COLAB_INFERENCE_TIMEOUT_SECONDS: int = 180
+    COLAB_INFERENCE_HISTORY_LIMIT: int = 20
+    LLM_BASE_URL: str = "http://llm:8080/v1"
+    LLM_MODEL: str = "iit-isb-gemma2"
+    LLM_API_KEY: Optional[str] = None
+    LLM_TIMEOUT_SECONDS: int = 300
+    LLM_CONTEXT_SIZE: int = 2048
+    LLM_GPU_LAYERS: int = 1
+    LLM_MAX_TOKENS: int = 300
+    LLM_TEMPERATURE: float = 0.3
+    LLM_HISTORY_LIMIT: int = 12
+    CHAT_MEMORY_TTL_HOURS: int = 24
+    CHAT_MEMORY_CLEANUP_INTERVAL_SECONDS: int = 3600
+    DOCUMENT_SYNC_WORKER_ENABLED: bool = True
+    DOCUMENT_SYNC_POLL_SECONDS: int = 2
+    DOCUMENT_SYNC_STALE_MINUTES: int = 15
+    DOCUMENT_SYNC_MAX_ATTEMPTS: int = 3
+    RAG_EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+    RAG_EMBEDDING_REVISION: str = "4328cf26390c98c5e3c738b4460a05b95f4911f5"
+    RAG_EMBEDDING_CACHE_DIR: Optional[str] = None
+    RAG_TOP_K: int = 5
+    RAG_MIN_SIMILARITY: float = 0.35
+    RAG_CHUNK_SIZE: int = 1200
+    RAG_CHUNK_OVERLAP: int = 180
     RAG_CORPUS_DIR: Optional[str] = None
     RAG_VECTOR_STORE: Optional[str] = None
     RAG_EMBEDDING_PROVIDER: Optional[str] = None
@@ -191,8 +218,34 @@ class Settings(BaseSettings):
     def google_oauth_configured(self) -> bool:
         return bool((self.GOOGLE_CLIENT_ID or "").strip() and (self.GOOGLE_CLIENT_SECRET or "").strip())
 
-    # Responsable academique attribue par defaut aux nouvelles candidatures
-    DEFAULT_RESPONSABLE_ACADEMIQUE_ID: Optional[str] = None
+    # Responsable attribue par defaut aux nouvelles candidatures
+    DEFAULT_RESPONSABLE_ID: Optional[str] = None
+
+    FRONTEND_URL: str = "http://localhost:4200"
+
+    SMTP_HOST: Optional[str] = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    SMTP_USE_STARTTLS: bool = True
+    SMTP_USE_SSL: bool = False
+    SMTP_FROM_EMAIL: Optional[str] = None
+    SMTP_FROM_NAME: str = "SmartCampus AI"
+    SMTP_TIMEOUT_SECONDS: int = 10
+    EMAIL_VERIFICATION_EXPIRE_HOURS: int = 24
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool((self.SMTP_HOST or "").strip() and (self.SMTP_FROM_EMAIL or "").strip())
+
+    # OAuth 2.0 - Google
+    GOOGLE_CLIENT_ID: Optional[str] = None
+    GOOGLE_CLIENT_SECRET: Optional[str] = None
+    GOOGLE_REDIRECT_URI: str = "http://127.0.0.1:8000/api/auth/oauth/google/callback"
+
+    @property
+    def google_oauth_configured(self) -> bool:
+        return bool((self.GOOGLE_CLIENT_ID or "").strip() and (self.GOOGLE_CLIENT_SECRET or "").strip())
 
 
 settings = Settings()

@@ -23,7 +23,7 @@ class CandidatureStatut(str, Enum):
 
 
 class DecisionCandidatureDecision(str, Enum):
-    """Decisions academiques possibles prises par un responsable academique."""
+    """Decisions possibles sur une candidature."""
 
     ACCEPTER = "ACCEPTER"
     REJETER = "REJETER"
@@ -40,7 +40,7 @@ class Candidature(Base):
     parcours_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("parcours.id", ondelete="CASCADE"), nullable=False)
     date_depot: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     statut: Mapped[CandidatureStatut] = mapped_column(SAEnum(CandidatureStatut, name="candidature_statut"), nullable=False, default=CandidatureStatut.EN_ATTENTE)
-    responsable_academique_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    responsable_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     candidat: Mapped[User] = relationship(foreign_keys=[candidat_id])
     parcours: Mapped[Parcours] = relationship(back_populates="candidatures", foreign_keys=[parcours_id])
@@ -55,7 +55,7 @@ class Candidature(Base):
 
 
 class DecisionCandidature(Base):
-    """Historique des decisions academiques (extension technique du diagramme).
+    """Historique des decisions de candidature (extension technique du diagramme).
 
     Le diagramme UML initial ne descrive pas explicitement cet etre ; il est
     ajoute pour tracer les decisions de validation (accepter / rejeter /

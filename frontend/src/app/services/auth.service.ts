@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, catchError, finalize, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 
 export interface User {
   id: string;
@@ -23,22 +23,58 @@ export class AuthService {
   // Backend FastAPI (dev). Ajuster si le backend tourne sur un autre port/hôte.
   private apiUrl = 'http://127.0.0.1:8000/api';
   private tokenKey = 'access_token';
+  private refreshTokenKey = 'refresh_token';
   private userSubject = new BehaviorSubject<User | null>(null);
+  private refreshInFlight: Observable<TokenResponse> | null = null;
   user$ = this.userSubject.asObservable();
 
-  constructor(private http: HttpClient) {
-    const token = localStorage.getItem(this.tokenKey);
-    if (token) {
-      this.me().subscribe({ error: () => this.logout() });
+  constructor(private http: HttpClient) {}
+
+  restoreSession(): Observable<TokenResponse | User | null> {
+    if (['/oauth/callback', '/setup-profile'].includes(window.location.pathname)) {
+      return of(null);
     }
+
+    const refreshToken = localStorage.getItem(this.refreshTokenKey);
+    if (refreshToken) {
+      return this.refreshSession().pipe(
+        catchError(() => {
+          this.logout();
+          return of(null);
+        })
+      );
+    }
+
+    if (!this.getToken()) return of(null);
+    return this.me().pipe(
+      tap(user => this.userSubject.next(user)),
+      catchError(() => {
+        this.logout();
+        return of(null);
+      })
+    );
+  }
+
+  refreshSession(): Observable<TokenResponse> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+
+    const refreshToken = localStorage.getItem(this.refreshTokenKey);
+    if (!refreshToken) {
+      return throwError(() => new Error('No refresh token available.'));
+    }
+
+    this.refreshInFlight = this.http.post<TokenResponse>(`${this.apiUrl}/auth/refresh`, { token: refreshToken }).pipe(
+      tap(response => this.storeSession(response)),
+      finalize(() => this.refreshInFlight = null),
+      shareReplay(1)
+    );
+    return this.refreshInFlight;
   }
 
   login(email: string, mot_de_passe: string): Observable<TokenResponse> {
     return this.http.post<TokenResponse>(`${this.apiUrl}/auth/login`, { email, mot_de_passe }).pipe(
       tap(res => {
-        localStorage.setItem(this.tokenKey, res.access_token);
-        localStorage.setItem('refresh_token', res.refresh_token);
-        this.userSubject.next(res.user);
+        this.storeSession(res);
       })
     );
   }
@@ -55,6 +91,27 @@ export class AuthService {
     return this.http.post<{ message: string }>(`${this.apiUrl}/auth/resend-verification`, { email });
   }
 
+  oauthProviders(): Observable<{ google: boolean; google_login_url: string }> {
+    return this.http.get<{ google: boolean; google_login_url: string }>(`${this.apiUrl}/auth/oauth/providers`);
+  }
+
+  startGoogleLogin(loginUrl: string): void {
+    window.location.href = loginUrl;
+  }
+
+  completeOAuth(accessToken: string, refreshToken: string, requiresPasswordSetup: boolean): Observable<User | null> {
+    localStorage.setItem(this.tokenKey, accessToken);
+    localStorage.setItem('refresh_token', refreshToken);
+    this.userSubject.next(null);
+    return requiresPasswordSetup ? of(null) : this.me();
+  }
+
+  setupPassword(mot_de_passe: string): Observable<User> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/auth/setup-password`, { mot_de_passe }).pipe(
+      switchMap(() => this.me())
+    );
+  }
+
   me(): Observable<User> {
     return this.http.get<User>(`${this.apiUrl}/auth/me`).pipe(
       tap(user => this.userSubject.next(user))
@@ -69,26 +126,25 @@ export class AuthService {
     return this.http.post<{ message: string }>(`${this.apiUrl}/auth/reset-password`, { token, nouveau_mot_de_passe });
   }
 
-  oauthProviders(): Observable<{ google: boolean }> {
-    return this.http.get<{ google: boolean }>(`${this.apiUrl}/auth/oauth/providers`);
-  }
-
-  /** Navigation pleine page (pas XHR) : le backend redirige vers Google puis revient sur /oauth/callback. */
-  startGoogleLogin() {
-    window.location.href = `${this.apiUrl}/auth/oauth/google/login`;
-  }
-
-  /** Enregistre les jetons recus apres OAuth puis charge l'utilisateur courant. */
-  completeOAuth(accessToken: string, refreshToken: string): Observable<User> {
-    localStorage.setItem(this.tokenKey, accessToken);
-    localStorage.setItem('refresh_token', refreshToken);
-    return this.me();
+  // Page d'accueil selon le rôle de l'utilisateur
+  homeRoute(role?: string | null): string {
+    switch (role) {
+      case 'ADMINISTRATEUR': return '/administration';
+      case 'RESPONSABLE': return '/responsable';
+      default: return '/conversations';
+    }
   }
 
   logout() {
     localStorage.removeItem(this.tokenKey);
-    localStorage.removeItem('refresh_token');
+    localStorage.removeItem(this.refreshTokenKey);
     this.userSubject.next(null);
+  }
+
+  private storeSession(response: TokenResponse): void {
+    localStorage.setItem(this.tokenKey, response.access_token);
+    localStorage.setItem(this.refreshTokenKey, response.refresh_token);
+    this.userSubject.next(response.user);
   }
 
   getToken(): string | null {

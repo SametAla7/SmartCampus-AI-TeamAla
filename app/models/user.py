@@ -15,9 +15,7 @@ class UserRole(str, Enum):
     """Roles de la plateforme (specialisations de Utilisateur)."""
 
     CANDIDAT = "CANDIDAT"
-    RESPONSABLE_ACADEMIQUE = "RESPONSABLE_ACADEMIQUE"
-    RESPONSABLE_ENTRETIEN = "RESPONSABLE_ENTRETIEN"
-    DIRECTION = "DIRECTION"
+    RESPONSABLE = "RESPONSABLE"
     ADMINISTRATEUR = "ADMINISTRATEUR"
 
 
@@ -26,9 +24,8 @@ class User(Base):
 
     Table unique `users` : les donnees communes (identite, hash du mot de
     passe, role, compte actif) sont stockees ici. Les profils specialises
-    (Candidat, Responsable Academique, Responsable d'Entretien, Direction,
-    Administrateur) sont representes par le champ `role` assocue aux
-    entites metier, sans duplication inutile des donnees communes.
+    (Candidat, Responsable, Administrateur) sont representes par le champ `role`
+    associe aux entites metier, sans duplication inutile des donnees communes.
     """
 
     __tablename__ = "users"
@@ -37,9 +34,11 @@ class User(Base):
     nom: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True, index=True)
     mot_de_passe: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_set: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    google_sub: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, unique=True, index=True)
     role: Mapped[UserRole] = mapped_column(SAEnum(UserRole, name="user_role"), nullable=False)
     est_actif: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     date_creation: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
 
     conversations: Mapped[list["Conversation"]] = relationship(

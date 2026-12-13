@@ -39,7 +39,7 @@ class CandidatureRead(BaseModel):
     parcours: ParcoursRead
     date_depot: datetime
     statut: CandidatureStatutEnum
-    responsable_academique_id: Optional[UUID] = None
+    responsable_id: Optional[UUID] = None
     decision: Optional["DecisionCandidatureRead"] = None
 
     model_config = {"from_attributes": True}
