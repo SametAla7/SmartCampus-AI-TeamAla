@@ -67,7 +67,7 @@ def test_send_message_with_configured_chatbot(client: TestClient, db_session, mo
     def generate_reply(conversation, contenu, history=None, db=None):
         captured["history"] = history
         captured["db"] = db
-        return "reponse du chatbot"
+        return "reponse du chatbot", []
 
     monkeypatch.setattr("app.services.chatbot_service.generate_reply", generate_reply)
 
@@ -83,6 +83,12 @@ def test_send_message_with_configured_chatbot(client: TestClient, db_session, mo
         headers=auth(token_response["access_token"]),
     )
     assert response.status_code == 201, response.text
+    response_data = response.json()
+    assert response_data["contenu"] == "reponse du chatbot"
+    assert response_data["est_assistant"] is True
+    assert response_data["sources"] == []
+    # Quand chunks est vide (pas de RAG ou aucun passage trouvé), no_reliable_source = True
+    assert response_data["no_reliable_source"] is True
 
     messages_response = client.get(f"/api/conversations/{conversation['id']}/messages", headers=auth(token_response["access_token"]))
     assert messages_response.status_code == 200

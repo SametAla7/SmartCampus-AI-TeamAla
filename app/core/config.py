@@ -136,7 +136,16 @@ class Settings(BaseSettings):
     APP_NAME: str = "SmartCampus AI"
     APP_ENV: str = "development"
     API_PREFIX: str = "/api"
-    CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://localhost:3000", "http://localhost:4200", "http://127.0.0.1:4200"]
+    CORS_ORIGINS: List[str] = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
+        "http://localhost:4201",
+        "http://127.0.0.1:4201",
+        "http://localhost:4300",
+        "http://127.0.0.1:4300",
+    ]
 
     # Stockage des documents (métadonnées en base, binaire hors base)
     DOCUMENT_STORAGE_PATH: str = "/tmp/smartcampus_documents"

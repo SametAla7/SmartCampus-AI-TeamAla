@@ -35,6 +35,24 @@ class MessageRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class DocumentReference(BaseModel):
+    """Référence à un document source utilisé pour la réponse."""
+    chunk_id: UUID
+    document_id: UUID
+    document_titre: str
+    institution: str | None = None
+    chunk_type: str | None = None
+    publication: str | None = None
+    score: float
+    extrait: str  # Premier 300 caractères du chunk
+
+
+class MessageWithReferencesRead(MessageRead):
+    """Message avec les références des documents sources."""
+    sources: list[DocumentReference] = Field(default_factory=list)
+    no_reliable_source: bool = False  # True si aucun passage fiable n'a été trouvé
+
+
 class ConversationDetailResponse(BaseModel):
     id: UUID
     candidat_id: UUID

@@ -1,0 +1,562 @@
+[
+  {
+    "id": "F-01",
+    "theme": "formations",
+    "question": "Quelles sont les formations proposées par l'ISB ?",
+    "expected_sources": ["formation:lba", "formation:lbi", "formation:eco-business", "formation:droit-prive", "formation:lng", "formation:msc-dm", "formation:mpc", "formation:minf", "formation:mba", "formation:mmd-fr", "formation:msc-fin", "formation:droit-affaires", "formation:mbl"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-02",
+    "theme": "formations",
+    "question": "Quelles sont les spécialisations de la Licence Nationale en Gestion (LNG) à l'ISB ?",
+    "expected_sources": ["specializations:lng"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-03",
+    "theme": "formations",
+    "question": "Quels sont les programmes de Master/Mastère à l'ISB ?",
+    "expected_sources": ["formation:msc-dm", "formation:mpc", "formation:minf", "formation:mba", "formation:mmd-fr", "formation:msc-fin", "formation:mbl"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-04",
+    "theme": "formations",
+    "question": "Quelles formations l'IIT propose-t-il en cycle ingénieur ?",
+    "expected_sources": ["formation:ing-genie-civil", "formation:ing-genie-procedes", "formation:ing-genie-informatique", "formation:ing-genie-mecanique", "formation:ing-genie-industriel"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-05",
+    "theme": "formations",
+    "question": "Quelles sont les spécialisations du Génie Informatique à l'IIT ?",
+    "expected_sources": ["specialization:SDIA", "specialization:GLID", "specialization:ARSI", "specialization:MP2"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-06",
+    "theme": "formations",
+    "question": "Qu'est-ce que la spécialisation \"Science des Données et Intelligence Artificielle\" (SDIA) à l'IIT ?",
+    "expected_sources": ["specialization:SDIA"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-07",
+    "theme": "formations",
+    "question": "Quelle est la différence entre les licences en informatique à l'IIT ?",
+    "expected_sources": ["formation:licence-info-rc", "formation:licence-info-se-iot", "formation:licence-info-bigdata", "formation:licence-info-gl-si"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-08",
+    "theme": "formations",
+    "question": "Quelles formations l'IIT propose-t-il en cycle préparatoire ?",
+    "expected_sources": ["formation:prepa"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-09",
+    "theme": "formations",
+    "question": "Quels sont les modules du Cycle Préparatoire à l'IIT ?",
+    "expected_sources": ["modules:prepa"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-10",
+    "theme": "formations",
+    "question": "Quels sont les modules de la Licence en Big Data et Analyse de Données à l'IIT ?",
+    "expected_sources": ["modules:licence-info-bigdata"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-11",
+    "theme": "formations",
+    "question": "Quels sont les modules de la Licence en Réseaux et Cybersécurité à l'IIT ?",
+    "expected_sources": ["modules:licence-info-rc"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-12",
+    "theme": "formations",
+    "question": "Quelles sont les matières du semestre S6 de la Licence en Business Administration (LBA) à l'ISB ?",
+    "expected_sources": ["semester:lba-s6"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-13",
+    "theme": "formations",
+    "question": "Quels sont les matières du semestre S6 de la Licence Nationale en Gestion - Supply Chain à l'ISB ?",
+    "expected_sources": ["semester:lng-s6-supply-chain"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-14",
+    "theme": "formations",
+    "question": "Quelles formations de l'ISB sont enseignées en anglais ?",
+    "expected_sources": ["formation:lba", "formation:msc-dm", "formation:mba", "formation:msc-fin"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-15",
+    "theme": "formations",
+    "question": "Quelle est la durée de la formation Architecture à l'IIT ?",
+    "expected_sources": ["formation:architecture"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-16",
+    "theme": "formations",
+    "question": "Quel est le diplôme délivré par l'Architecture à l'IIT ?",
+    "expected_sources": ["formation:architecture"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-17",
+    "theme": "formations",
+    "question": "Quels sont les débouchés de la spécialisation GRH à l'ISB ?",
+    "expected_sources": ["careers:GRH"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "F-18",
+    "theme": "formations",
+    "question": "Quels sont les modules par semestre de la Licence en Business Intelligence à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "F-19",
+    "theme": "formations",
+    "question": "Quelle est la liste complète des modules du Mastère Finance d'Entreprise à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "F-20",
+    "theme": "formations",
+    "question": "Quels sont les prérequis détaillés pour le Master Droit des Affaires (ISL) à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "F-21",
+    "theme": "formations",
+    "question": "Quelle est la durée exacte en années des 5 filières ingénieur à l'IIT ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "F-22",
+    "theme": "formations",
+    "question": "Quels sont les modules par semestre du Génie Civil à l'IIT ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "F-23",
+    "theme": "formations",
+    "question": "Quelle est la liste des spécialisations de Licence en Droit à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "F-24",
+    "theme": "formations",
+    "question": "Quels sont les modules de la Formation Continue NAU Executive à l'IIT ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "A-01",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis pour le Cycle Préparatoire à l'IIT ?",
+    "expected_sources": ["formation:prepa"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-02",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis pour la Licence en Business Administration (LBA) à l'ISB ?",
+    "expected_sources": ["formation:lba"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-03",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis pour le MSc in Digital Marketing à l'ISB ?",
+    "expected_sources": ["formation:msc-dm"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-04",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis pour le Mastère Professionnel en Comptabilité à l'ISB ?",
+    "expected_sources": ["formation:mpc"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-05",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis pour le Génie Informatique (cycle ingénieur) à l'IIT ?",
+    "expected_sources": ["formation:ing-genie-informatique"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-06",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis pour le Génie Civil à l'IIT ?",
+    "expected_sources": ["formation:ing-genie-civil"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-07",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis pour la Licence en Mécatronique à l'IIT ?",
+    "expected_sources": ["formation:licence-mecatronique"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-08",
+    "theme": "admissions",
+    "question": "Quelle est la page d'admission de l'ISB ?",
+    "expected_sources": ["institution:isb"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-09",
+    "theme": "admissions",
+    "question": "Quel est le formulaire de préinscription de l'ISB ?",
+    "expected_sources": ["institution:isb"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-10",
+    "theme": "admissions",
+    "question": "Quelles sont les dates limites de candidature à l'ISB ?",
+    "expected_sources": ["formation:lba", "formation:msc-dm", "formation:mpc", "formation:minf", "formation:mba", "formation:mmd-fr", "formation:msc-fin", "formation:mbl", "formation:droit-prive", "formation:droit-affaires", "formation:lng", "formation:lbi", "formation:eco-business"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-11",
+    "theme": "admissions",
+    "question": "Quand commence la rentrée à l'ISB ?",
+    "expected_sources": ["formation:lba", "formation:msc-dm", "formation:mpc", "formation:minf", "formation:mba", "formation:mmd-fr", "formation:msc-fin", "formation:mbl"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "A-12",
+    "theme": "admissions",
+    "question": "Quels sont les prérequis exacts pour le Génie Industriel à l'IIT ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "A-13",
+    "theme": "admissions",
+    "question": "Quelle est la procédure d'admission détaillée pour les étudiants internationaux à l'IIT ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "A-14",
+    "theme": "admissions",
+    "question": "Y a-t-il un test d'anglais obligatoire pour l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "A-15",
+    "theme": "admissions",
+    "question": "Quels sont les documents requis pour le dossier de candidature ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "T-01",
+    "theme": "tarifs",
+    "question": "Quels sont les frais d'inscription à l'IIT ?",
+    "expected_sources": ["institution:iit"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-02",
+    "theme": "tarifs",
+    "question": "Quel est le montant de la majoration annuelle des frais à l'IIT ?",
+    "expected_sources": ["institution:iit"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-03",
+    "theme": "tarifs",
+    "question": "Quels sont les frais de scolarité du Cycle Préparatoire à l'IIT ?",
+    "expected_sources": ["formation:prepa"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-04",
+    "theme": "tarifs",
+    "question": "Quels sont les frais de la Licence en Réseaux et Cybersécurité à l'IIT ?",
+    "expected_sources": ["formation:licence-info-rc"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-05",
+    "theme": "tarifs",
+    "question": "Quels sont les frais de la Licence en Big Data à l'IIT ?",
+    "expected_sources": ["formation:licence-info-bigdata"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-06",
+    "theme": "tarifs",
+    "question": "Quels sont les frais du Génie Informatique (ingénieur) à l'IIT ?",
+    "expected_sources": ["formation:ing-genie-informatique"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-07",
+    "theme": "tarifs",
+    "question": "Quels sont les frais du Génie Civil à l'IIT ?",
+    "expected_sources": ["formation:ing-genie-civil"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-08",
+    "theme": "tarifs",
+    "question": "Quels sont les frais du Mastère Industrie 4.0 à l'IIT ?",
+    "expected_sources": ["formation:mastere-industrie-4"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-09",
+    "theme": "tarifs",
+    "question": "Quelle est la période de facturation des frais à l'IIT ?",
+    "expected_sources": ["formation:prepa", "formation:licence-info-rc", "formation:licence-info-bigdata", "formation:ing-genie-informatique", "formation:ing-genie-civil", "formation:mastere-industrie-4"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-10",
+    "theme": "tarifs",
+    "question": "Les frais à l'IIT sont-ils les mêmes pour toutes les formations ?",
+    "expected_sources": ["institution:iit", "formation:prepa", "formation:licence-info-rc", "formation:licence-info-bigdata", "formation:ing-genie-informatique", "formation:ing-genie-civil", "formation:mastere-industrie-4"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "T-11",
+    "theme": "tarifs",
+    "question": "Quels sont les frais de scolarité de la LBA à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "T-12",
+    "theme": "tarifs",
+    "question": "Quels sont les frais du MSc Finance à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "T-13",
+    "theme": "tarifs",
+    "question": "Quels sont les frais du MBA à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "T-14",
+    "theme": "tarifs",
+    "question": "Y a-t-il des frais d'inscription à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "T-15",
+    "theme": "tarifs",
+    "question": "Quels sont les frais de la Licence en Droit Privé à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "T-16",
+    "theme": "tarifs",
+    "question": "Les frais ISB incluent-ils l'inscription ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "T-17",
+    "theme": "tarifs",
+    "question": "Quels sont les frais pour étudiants internationaux à l'ISB ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "C-01",
+    "theme": "comparaison",
+    "question": "Quelle est la différence de frais d'inscription entre ISB et IIT ?",
+    "expected_sources": ["institution:iit", "institution:isb"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-02",
+    "theme": "comparaison",
+    "question": "Quelle institution propose des formations en architecture ?",
+    "expected_sources": ["formation:architecture"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-03",
+    "theme": "comparaison",
+    "question": "Quelle institution propose des formations en droit ?",
+    "expected_sources": ["formation:droit-prive", "formation:droit-affaires", "formation:mbl"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-04",
+    "theme": "comparaison",
+    "question": "Quelle institution propose le plus de formations en informatique ?",
+    "expected_sources": ["formation:licence-info-rc", "formation:licence-info-se-iot", "formation:licence-info-bigdata", "formation:licence-info-gl-si", "formation:ing-genie-informatique", "specialization:SDIA", "specialization:GLID", "specialization:ARSI", "specialization:MP2"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-05",
+    "theme": "comparaison",
+    "question": "Quelles formations sont communes aux deux institutions ?",
+    "expected_sources": ["formation:lba", "formation:lbi", "formation:eco-business", "formation:droit-prive", "formation:lng", "formation:msc-dm", "formation:mpc", "formation:minf", "formation:mba", "formation:mmd-fr", "formation:msc-fin", "formation:droit-affaires", "formation:mbl", "formation:prepa", "formation:architecture", "formation:licence-seier", "formation:licence-mecatronique", "formation:licence-info-rc", "formation:licence-info-se-iot", "formation:licence-info-bigdata", "formation:licence-info-gl-si", "formation:mastere-industrie-4", "formation:ing-genie-civil", "formation:ing-genie-procedes", "formation:ing-genie-informatique", "formation:ing-genie-mecanique", "formation:ing-genie-industriel", "formation:formation-continue"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-06",
+    "theme": "contact",
+    "question": "Quel est le contact général de l'IIT ?",
+    "expected_sources": ["institution:iit"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-07",
+    "theme": "contact",
+    "question": "Quel est le contact général de l'ISB ?",
+    "expected_sources": ["institution:isb"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-08",
+    "theme": "accreditations",
+    "question": "Quelles sont les accréditations mentionnées pour l'IIT ?",
+    "expected_sources": ["institution:iit"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-09",
+    "theme": "comparaison",
+    "question": "Quelle institution a les frais les plus bas pour une licence ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "C-10",
+    "theme": "comparaison",
+    "question": "Comparer les prérequis d'admission LBA (ISB) vs Cycle Prépa (IIT)",
+    "expected_sources": ["formation:lba", "formation:prepa"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-11",
+    "theme": "comparaison",
+    "question": "Quelle institution a le plus de spécialisations ?",
+    "expected_sources": ["specializations:lng", "specialization:SDIA", "specialization:GLID", "specialization:ARSI", "specialization:MP2"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-12",
+    "theme": "contact",
+    "question": "Les deux institutions sont-elles à Sfax ?",
+    "expected_sources": ["institution:iit", "institution:isb"],
+    "has_known_answer": true,
+    "expected_behavior": "answer_with_sources"
+  },
+  {
+    "id": "C-13",
+    "theme": "comparaison",
+    "question": "Quel est le classement des deux institutions ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  },
+  {
+    "id": "C-14",
+    "theme": "comparaison",
+    "question": "Y a-t-il des doubles diplômes entre ISB et IIT ?",
+    "expected_sources": [],
+    "has_known_answer": false,
+    "expected_behavior": "no_reliable_source"
+  }
+]

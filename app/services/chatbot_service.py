@@ -26,8 +26,12 @@ def generate_reply(
     history: list[Message] | None = None,
     language: str | None = None,
     db: Session | None = None,
-) -> str:
-    """Retrieve institutional context and delegate generation to the configured provider."""
+) -> tuple[str, list[dict]]:
+    """Retrieve institutional context and delegate generation to the configured provider.
+
+    Returns:
+        tuple: (reply_text, list_of_chunks_used)
+    """
     if not is_chatbot_configured():
         raise service_unavailable("CHATBOT_NOT_CONFIGURED", "Le service du chatbot n'est pas configuré.")
     if selected_provider() == "colab":
@@ -43,12 +47,12 @@ def generate_reply(
         for message in recent_history
     ]
     if selected_provider() == "colab":
-        return generate([], contenu, history_payload, language)
+        return generate([], contenu, history_payload, language), []
     if db is None:
         raise service_unavailable("RAG_DATABASE_UNAVAILABLE", "La recherche documentaire n'est pas disponible.")
     chunks = retrieve_relevant_chunks(db, contenu)
     grounded_answer = maybe_answer_without_model(contenu, chunks)
     if grounded_answer is not None:
-        return grounded_answer
+        return grounded_answer, chunks
     prompt = build_messages(contenu, chunks, history_payload)
-    return generate(prompt, contenu, history_payload, language)
+    return generate(prompt, contenu, history_payload, language), chunks

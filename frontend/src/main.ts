@@ -10,8 +10,11 @@ import { AuthService } from './app/services/auth.service';
 
 const routes: Routes = [
   { path: 'login', loadComponent: () => import('./app/login/login.component').then(m => m.LoginComponent) },
+  { path: 'forgot-password', loadComponent: () => import('./app/forgot-password.component').then(m => m.ForgotPasswordComponent) },
+  { path: 'reset-password', loadComponent: () => import('./app/reset-password.component').then(m => m.ResetPasswordComponent) },
   { path: 'oauth/callback', loadComponent: () => import('./app/oauth-callback.component').then(m => m.OAuthCallbackComponent) },
   { path: 'setup-profile', loadComponent: () => import('./app/setup-profile.component').then(m => m.SetupProfileComponent) },
+  { path: 'dashboard', loadComponent: () => import('./app/dashboard/dashboard.component').then(m => m.DashboardComponent) },
   { path: 'conversations', loadComponent: () => import('./app/conversations/conversations.component').then(m => m.ConversationsComponent) },
   { path: 'orientation', loadComponent: () => import('./app/orientation/orientation.component').then(m => m.OrientationComponent) },
   { path: 'preinscription', loadComponent: () => import('./app/preinscription/preinscription.component').then(m => m.PreinscriptionComponent) },
@@ -19,7 +22,6 @@ const routes: Routes = [
   { path: 'dossier', loadComponent: () => import('./app/dossier/dossier.component').then(m => m.DossierComponent) },
   { path: 'responsable', loadComponent: () => import('./app/responsable/responsable.component').then(m => m.ResponsableComponent) },
   { path: 'documents', loadComponent: () => import('./app/documents/document-management.component').then(m => m.DocumentManagementComponent) },
-  { path: 'administration', loadComponent: () => import('./app/administration/administration.component').then(m => m.AdministrationComponent) },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
 ];

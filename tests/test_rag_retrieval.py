@@ -51,6 +51,11 @@ def test_retrieval_queries_existing_active_rag_chunks_with_cosine(monkeypatch):
     assert "FROM rag_chunks" in captured["sql"]
     assert "statut = 'ACTIVE'" in captured["sql"]
     assert "<=>" in captured["sql"]
+    assert "rag_chunks.document_version_id IS NOT NULL" in captured["sql"]
+    assert "d.candidature_id IS NULL" in captured["sql"]
+    assert "d.statut = 'ACTIF'" in captured["sql"]
+    assert "d.statut_publication = 'PUBLIE'" in captured["sql"]
+    assert "d.version_courante = dv.numero" in captured["sql"]
     assert captured["params"]["top_k"] == 5
     assert len(captured["params"]["query_embedding"].strip("[]").split(",")) == 768
 
@@ -259,3 +264,96 @@ def test_after_baccalaureate_query_supplements_formation_admission_records(monke
 
     assert len(chunks) == 7
     assert chunks[0]["chunk_type"] == "formation"
+
+
+def test_all_retrieval_paths_require_published_institutional_document_versions(monkeypatch):
+    _set_embedding_config(monkeypatch)
+
+    class Model:
+        @staticmethod
+        def encode(question, **kwargs):
+            class Vector:
+                @staticmethod
+                def tolist():
+                    return [0.25] * 768
+
+            return Vector()
+
+    monkeypatch.setattr(rag_retrieval, "_load_embedding_model", lambda: Model())
+
+    class Result:
+        @staticmethod
+        def mappings():
+            return Result
+
+        @staticmethod
+        def all():
+            return []
+
+    class DB:
+        statements = []
+
+        def execute(self, statement, params):
+            self.statements.append(str(statement))
+            return Result()
+
+    db = DB()
+    rag_retrieval.retrieve_relevant_chunks(
+        db,
+        "Compare IIT and ISB specializations after bac: GLID",
+    )
+
+    assert len(db.statements) == 5
+    for statement in db.statements:
+        assert "rag_chunks.document_version_id IS NOT NULL" in statement
+        assert "d.candidature_id IS NULL" in statement
+        assert "dv.statut = 'DISPONIBLE'" in statement
+        assert "d.statut = 'ACTIF'" in statement
+        assert "d.statut_publication = 'PUBLIE'" in statement
+        assert "d.version_courante = dv.numero" in statement
+
+
+def test_duplicate_content_is_normalized_and_keeps_highest_similarity(monkeypatch):
+    _set_embedding_config(monkeypatch)
+
+    class Model:
+        @staticmethod
+        def encode(question, **kwargs):
+            class Vector:
+                @staticmethod
+                def tolist():
+                    return [0.25] * 768
+
+            return Vector()
+
+    monkeypatch.setattr(rag_retrieval, "_load_embedding_model", lambda: Model())
+
+    class Result:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def mappings(self):
+            return self
+
+        def all(self):
+            return self.rows
+
+    class DB:
+        def execute(self, statement, params):
+            if "chunk_type IN ('specialization', 'specializations')" in str(statement):
+                return Result([{
+                    "content": " Track   A ",
+                    "chunk_type": "specialization",
+                    "similarity": 0.4,
+                }])
+            return Result([{
+                "content": "track A",
+                "chunk_type": "knowledge_document",
+                "similarity": 0.9,
+            }])
+
+    chunks = rag_retrieval.retrieve_relevant_chunks(DB(), "List specializations")
+
+    assert len(chunks) == 1
+    assert chunks[0]["similarity"] == 0.9
+    assert chunks[0]["chunk_type"] == "knowledge_document"

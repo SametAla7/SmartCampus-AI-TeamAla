@@ -125,9 +125,10 @@ def test_gemma_provider_receives_recent_history_and_retrieved_chunks(monkeypatch
     ]
 
     question = "Quels programmes sont disponibles ?"
-    answer = chatbot_service.generate_reply(SimpleNamespace(), question, history, db=db)
+    answer, chunks = chatbot_service.generate_reply(SimpleNamespace(), question, history, db=db)
 
     assert answer == "Grounded answer from IIT."
+    assert chunks == [{"institution": "IIT", "content": "A preparatory class is required."}]
     assert captured["db"] is db
     assert captured["question"] == question
     assert captured["history"] == [{"role": "user", "content": "Recent question"}]
@@ -140,12 +141,13 @@ def test_direct_glid_after_baccalaureate_uses_fixed_rule_without_model(monkeypat
     monkeypatch.setattr(chatbot_service, "retrieve_relevant_chunks", lambda db, question: [])
     monkeypatch.setattr(chatbot_service, "generate", lambda *args, **kwargs: pytest.fail("model should not be called"))
 
-    answer = chatbot_service.generate_reply(
+    answer, chunks = chatbot_service.generate_reply(
         SimpleNamespace(), "Can I enter GLID directly after my baccalaureate?", db=object()
     )
 
     assert "baccalaureate alone does not allow direct entry to GLID" in answer
     assert "preparatory pathway or an eligible licence" in answer
+    assert chunks == []
 
 
 def test_empty_retrieval_returns_unavailable_answer_without_model(monkeypatch):
@@ -153,11 +155,12 @@ def test_empty_retrieval_returns_unavailable_answer_without_model(monkeypatch):
     monkeypatch.setattr(chatbot_service, "retrieve_relevant_chunks", lambda db, question: [])
     monkeypatch.setattr(chatbot_service, "generate", lambda *args, **kwargs: pytest.fail("model should not be called"))
 
-    answer = chatbot_service.generate_reply(
+    answer, chunks = chatbot_service.generate_reply(
         SimpleNamespace(), "Tell me an institutional fact", db=object()
     )
 
     assert "could not find this information" in answer
+    assert chunks == []
 
 
 def test_specialization_list_is_built_only_from_retrieved_records(monkeypatch):
@@ -177,14 +180,15 @@ def test_specialization_list_is_built_only_from_retrieved_records(monkeypatch):
     monkeypatch.setattr(chatbot_service, "retrieve_relevant_chunks", lambda db, question: chunks)
     monkeypatch.setattr(chatbot_service, "generate", lambda *args, **kwargs: pytest.fail("model should not be called"))
 
-    answer = chatbot_service.generate_reply(
-        SimpleNamespace(), "شنوة الاختصاصات الموجودة في IIT؟", db=object()
+    answer, returned_chunks = chatbot_service.generate_reply(
+        SimpleNamespace(), "شنوة الاختصاصات présentes في IIT؟", db=object()
     )
 
     assert "SDIA - Science des Données et Intelligence Artificielle" in answer
     assert "MP2" in answer
     assert "GLID" not in answer
     assert "ARSI" not in answer
+    assert returned_chunks == chunks
 
 
 def test_institution_comparison_reports_missing_source_details(monkeypatch):
@@ -204,13 +208,14 @@ def test_institution_comparison_reports_missing_source_details(monkeypatch):
     monkeypatch.setattr(chatbot_service, "retrieve_relevant_chunks", lambda db, question: chunks)
     monkeypatch.setattr(chatbot_service, "generate", lambda *args, **kwargs: pytest.fail("model should not be called"))
 
-    answer = chatbot_service.generate_reply(
+    answer, returned_chunks = chatbot_service.generate_reply(
         SimpleNamespace(), "What is the difference between IIT and ISB?", db=object()
     )
 
     assert "Institut International de Technologie" in answer
     assert "International School of Business" in answer
     assert "do not describe the schools' academic focus" in answer
+    assert returned_chunks == chunks
 
 
 def test_after_baccalaureate_lists_only_recorded_admission_conditions(monkeypatch):
@@ -230,7 +235,7 @@ def test_after_baccalaureate_lists_only_recorded_admission_conditions(monkeypatc
     monkeypatch.setattr(chatbot_service, "retrieve_relevant_chunks", lambda db, question: chunks)
     monkeypatch.setattr(chatbot_service, "generate", lambda *args, **kwargs: pytest.fail("model should not be called"))
 
-    answer = chatbot_service.generate_reply(
+    answer, returned_chunks = chatbot_service.generate_reply(
         SimpleNamespace(), "Quels sont les parcours possibles après le bac ?", db=object()
     )
 
@@ -238,3 +243,4 @@ def test_after_baccalaureate_lists_only_recorded_admission_conditions(monkeypatc
     assert "Baccalauréat scientifique" in answer
     assert "Licence Gestion (ISB)" in answer
     assert "le bac seul ne donne pas accès directement à GLID ou SDIA" in answer
+    assert returned_chunks == chunks

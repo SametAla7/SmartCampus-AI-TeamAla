@@ -91,18 +91,17 @@ def embed_texts(texts: list[str], batch_size: int = 16) -> list[list[float]]:
 
 
 _PUBLISHED_DOCUMENT_FILTER = """
-AND (
-    rag_chunks.document_version_id IS NULL
-    OR EXISTS (
-        SELECT 1
-        FROM document_versions AS dv
-        JOIN documents AS d ON d.id = dv.document_id
-        WHERE dv.id = rag_chunks.document_version_id
-          AND dv.statut = 'DISPONIBLE'
-          AND d.statut = 'ACTIF'
-          AND d.statut_publication = 'PUBLIE'
-          AND d.version_courante = dv.numero
-    )
+AND rag_chunks.document_version_id IS NOT NULL
+AND EXISTS (
+    SELECT 1
+    FROM document_versions AS dv
+    JOIN documents AS d ON d.id = dv.document_id
+    WHERE dv.id = rag_chunks.document_version_id
+      AND dv.statut = 'DISPONIBLE'
+      AND d.candidature_id IS NULL
+      AND d.statut = 'ACTIF'
+      AND d.statut_publication = 'PUBLIE'
+      AND d.version_courante = dv.numero
 )
 """
 
@@ -231,14 +230,19 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
         )
         lexical_chunks = [dict(row) for row in lexical_result.mappings().all()]
 
-    merged = []
-    seen_content = set()
+    merged_by_content = {}
     result_limit = max(params["top_k"], 20) if bac_path_chunks else params["top_k"]
     for chunk in [*institution_chunks, *list_chunks, *bac_path_chunks, *lexical_chunks, *semantic_chunks]:
         content = chunk.get("content")
-        if content and content not in seen_content:
-            seen_content.add(content)
-            merged.append(chunk)
-        if len(merged) >= result_limit:
-            break
-    return merged
+        if not isinstance(content, str) or not content.strip():
+            continue
+        normalized_content = re.sub(r"\s+", " ", content).strip().casefold()
+        current = merged_by_content.get(normalized_content)
+        if current is None or (chunk.get("similarity") or 0) > (current.get("similarity") or 0):
+            merged_by_content[normalized_content] = chunk
+
+    return sorted(
+        merged_by_content.values(),
+        key=lambda chunk: chunk.get("similarity") or 0,
+        reverse=True,
+    )[:result_limit]
