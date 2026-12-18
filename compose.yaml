@@ -17,6 +17,9 @@ services:
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://127.0.0.1:8000/api/auth/oauth/google/callback}
       CREATE_TABLES_ON_STARTUP: "${CREATE_TABLES_ON_STARTUP:-false}"
       DOCUMENT_STORAGE_PATH: /data/documents
+      LLM_BASE_URL: http://${LLM_HOST:-host.docker.internal}:8080/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - document_data:/data/documents
     ports:

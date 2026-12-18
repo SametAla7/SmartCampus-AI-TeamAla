@@ -61,8 +61,9 @@ def test_send_message_with_configured_chatbot(client: TestClient, db_session, mo
     monkeypatch.setattr("app.services.chatbot_service.is_chatbot_configured", lambda: True)
     captured = {}
 
-    def generate_reply(conversation, contenu, history=None):
+    def generate_reply(conversation, contenu, history=None, official_context=None, language=None):
         captured["history"] = history
+        captured["official_context"] = official_context
         return "reponse du chatbot"
 
     monkeypatch.setattr("app.services.chatbot_service.generate_reply", generate_reply)
@@ -91,3 +92,4 @@ def test_send_message_with_configured_chatbot(client: TestClient, db_session, mo
         ("Old user message", False),
         ("Old assistant reply", True),
     ]
+    assert "Donnees officielles SmartCampus" in (captured.get("official_context") or "")

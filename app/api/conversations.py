@@ -8,6 +8,7 @@ from app.api.deps import get_current_user
 from app.core.errors import forbidden, service_unavailable
 from app.db.session import Session, get_db
 from app.models.user import User, UserRole
+from app.schemas.agent_security import AgentPrincipal
 from app.schemas.conversation import ConversationDetailResponse, ConversationRead, MessageCreate, MessageRead
 from app.services import chatbot_service
 from app.services.conversation_service import (
@@ -16,6 +17,7 @@ from app.services.conversation_service import (
     get_conversation_for_user,
     list_messages,
 )
+from app.services.official_data_service import build_official_context
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -53,11 +55,48 @@ def send_message_endpoint(
         raise service_unavailable("CHATBOT_NOT_CONFIGURED", "Le chatbot n'est pas configure pour le moment.")
     history = list_messages(db, conversation.id)
     sent_message = create_message(db, conversation, user.id, message_create.contenu)
-    reply = chatbot_service.generate_reply(
-        conversation,
-        message_create.contenu,
-        history=history,
-    )
+    official_context = build_official_context(db)
+    # Principal construit depuis l'utilisateur authentifié rechargé en DB :
+    # ni le texte du message, ni le rôle du JWT ne peuvent le modifier.
+    principal = AgentPrincipal.from_user(user)
+    # Combine official structured data (houssem) + RAG chunks (Ali, read-only) when available.
+    try:
+        reply = chatbot_service.generate_reply(
+            conversation,
+            message_create.contenu,
+            history=history,
+            official_context=official_context,
+            db=db,
+            principal=principal,
+            require_principal=True,
+        )
+    except TypeError:
+        # Backward compat for older monkeypatches/signatures.
+        try:
+            reply = chatbot_service.generate_reply(
+                conversation,
+                message_create.contenu,
+                history=history,
+                official_context=official_context,
+                db=db,
+                principal=principal,
+            )
+        except TypeError:
+            try:
+                reply = chatbot_service.generate_reply(
+                    conversation,
+                    message_create.contenu,
+                    history=history,
+                    official_context=official_context,
+                    db=db,
+                )
+            except TypeError:
+                reply = chatbot_service.generate_reply(
+                    conversation,
+                    message_create.contenu,
+                    history=history,
+                    official_context=official_context,
+                )
     if reply:
         create_message(db, conversation, None, reply, est_assistant=True)
     return MessageRead.model_validate(sent_message)

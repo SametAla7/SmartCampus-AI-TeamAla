@@ -40,6 +40,22 @@ Règles associées :
   ne connaît ni les triggers ni la table `schema_migrations` et ne doit pas piloter le schéma.
 - Le nom de la version (`0001`) est la clé commune entre ce dépôt et `schema_migrations`.
 
+### Numérotation 0003/0004 — structure académique et finances
+
+La base Prisma distante utilise déjà la version `0002` pour `document_catalog_pipeline`.
+Les migrations préparées dans ce dépôt ont donc été renommées pour éviter toute collision :
+
+| Version | Nom | Fichiers |
+| --- | --- | --- |
+| `0003` | `academic_structure` | `0003_academic_structure_up.sql`, `0003_academic_structure_down.sql` |
+| `0004` | `financial_publication` | `0004_financial_publication_up.sql`, `0004_financial_publication_down.sql` |
+
+Ordre d'application : `0003` puis `0004`. Ordre de rollback strict : `0004` puis `0003`.
+
+Les entrées `0001` et `0002` déjà présentes sur Prisma ne doivent jamais être modifiées
+ni supprimées. Le `DOWN` de `0003` ne supprime que la trace `0003`, et le `DOWN` de
+`0004` ne supprime que la trace `0004`.
+
 ## Suppression logique (correction P1)
 
 Un document qui passe en `SUPPRIME` entraîne désormais **toutes** ses versions en

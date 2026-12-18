@@ -8,7 +8,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, inspect, text
 
-from app.api import admin, auth, candidatures, conversations, dashboard, documents, entretiens, oauth, parcours, users
+from app.api import (
+    admin,
+    auth,
+    candidatures,
+    conditions_admission,
+    conversations,
+    dashboard,
+    documents,
+    entretiens,
+    formations,
+    frais_scolarite,
+    matieres,
+    modalites_paiement,
+    oauth,
+    parcours,
+    programmes_pedagogiques,
+    specialites,
+    users,
+)
 from app.core.config import settings
 from app.core.errors import APIError
 from app.db.base import Base
@@ -81,6 +99,13 @@ app.include_router(auth.router, prefix=settings.API_PREFIX)
 app.include_router(oauth.router, prefix=settings.API_PREFIX)
 app.include_router(users.router, prefix=settings.API_PREFIX)
 app.include_router(parcours.router, prefix=settings.API_PREFIX)
+app.include_router(formations.router, prefix=settings.API_PREFIX)
+app.include_router(specialites.router, prefix=settings.API_PREFIX)
+app.include_router(programmes_pedagogiques.router, prefix=settings.API_PREFIX)
+app.include_router(matieres.router, prefix=settings.API_PREFIX)
+app.include_router(conditions_admission.router, prefix=settings.API_PREFIX)
+app.include_router(frais_scolarite.router, prefix=settings.API_PREFIX)
+app.include_router(modalites_paiement.router, prefix=settings.API_PREFIX)
 app.include_router(conversations.router, prefix=settings.API_PREFIX)
 app.include_router(candidatures.router, prefix=settings.API_PREFIX)
 app.include_router(entretiens.router, prefix=settings.API_PREFIX)

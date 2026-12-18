@@ -1,0 +1,5 @@
+sentence-transformers>=5.7,<6
+transformers>=4.57,<5
+scipy>=1.17.1,<1.18
+scikit-learn>=1.9.1,<1.10
+huggingface-hub>=0.36,<0.37

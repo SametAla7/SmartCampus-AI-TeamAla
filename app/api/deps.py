@@ -36,6 +36,24 @@ def get_current_user(user: User = Depends(_authenticated_user)) -> User:
     return user
 
 
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Retourne l'utilisateur authentifie si un token valide est fourni, sinon None."""
+    if credentials is None or not credentials.credentials or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        payload = security.decode_token(credentials.credentials, expected_type="access")
+        user_id = UUID(payload["sub"])
+    except Exception:
+        return None
+    user = db.query(User).filter(User.id == user_id, User.est_actif.is_(True)).first()
+    if user is None or not user.password_set:
+        return None
+    return user
+
+
 def get_user_for_password_setup(user: User = Depends(_authenticated_user)) -> User:
     return user
 

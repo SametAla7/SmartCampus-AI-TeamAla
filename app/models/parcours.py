@@ -32,6 +32,13 @@ class Parcours(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
 
     candidatures: Mapped[list["Candidature"]] = relationship(back_populates="parcours", cascade="all, delete-orphan")
+    specialites: Mapped[list["Specialite"]] = relationship(back_populates="formation", cascade="all, delete-orphan")
+    programmes_pedagogiques: Mapped[list["ProgrammePedagogique"]] = relationship(
+        back_populates="formation", cascade="all, delete-orphan"
+    )
+    conditions_admission: Mapped[list["ConditionAdmission"]] = relationship(
+        back_populates="formation", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:  # pragma: no cover - utilitaire de debogage
         return f"<Parcours id={self.id} nom={self.nom} etablissement={self.etablissement}>"
