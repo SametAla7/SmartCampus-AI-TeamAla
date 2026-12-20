@@ -161,6 +161,7 @@ class Settings(BaseSettings):
     COLAB_INFERENCE_API_KEY: Optional[str] = None
     COLAB_INFERENCE_TIMEOUT_SECONDS: int = 180
     COLAB_INFERENCE_HISTORY_LIMIT: int = 20
+    # LLM local (llama.cpp OpenAI-compatible) - optionnel
     LLM_BASE_URL: str = "http://llm:8080/v1"
     LLM_MODEL: str = "iit-isb-gemma2"
     LLM_API_KEY: Optional[str] = None
@@ -176,6 +177,7 @@ class Settings(BaseSettings):
     DOCUMENT_SYNC_POLL_SECONDS: int = 2
     DOCUMENT_SYNC_STALE_MINUTES: int = 15
     DOCUMENT_SYNC_MAX_ATTEMPTS: int = 3
+    # RAG (lecture des chunks existants / embeddings locaux optionnels)
     RAG_EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
     RAG_EMBEDDING_REVISION: str = "4328cf26390c98c5e3c738b4460a05b95f4911f5"
     RAG_EMBEDDING_CACHE_DIR: Optional[str] = None

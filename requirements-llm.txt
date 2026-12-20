@@ -1,2 +1,7 @@
-sentence-transformers>=3.0,<6.0
-huggingface-hub>=0.20,<2.0
+# Plages de compatibilite (master) : sentence-transformers>=3.0,<6.0 ; huggingface-hub>=0.20,<2.0
+# Versions retenues (houssem) : compatibles avec ces plages et reproductibles.
+sentence-transformers>=5.7,<6
+transformers>=4.57,<5
+scipy>=1.17.1,<1.18
+scikit-learn>=1.9.1,<1.10
+huggingface-hub>=0.36,<0.37

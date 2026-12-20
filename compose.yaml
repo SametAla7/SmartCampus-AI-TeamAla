@@ -15,10 +15,12 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://127.0.0.1:8000/api/auth/oauth/google/callback}
-      CREATE_TABLES_ON_STARTUP: "true"
+      CREATE_TABLES_ON_STARTUP: "${CREATE_TABLES_ON_STARTUP:-false}"
       DOCUMENT_STORAGE_PATH: /data/documents
       CHATBOT_ENABLED: ${CHATBOT_ENABLED:-true}
       CHATBOT_PROVIDER: ${CHATBOT_PROVIDER:-llama_cpp}
+      # Par defaut, service llm du compose ; LLM_HOST permet le LLM hote (houssem).
+      LLM_HOST: ${LLM_HOST:-host.docker.internal}
       LLM_BASE_URL: ${LLM_BASE_URL:-http://llm:8080/v1}
       LLM_MODEL: ${LLM_MODEL:-iit-isb-gemma2}
       LLM_API_KEY: ${LLM_API_KEY:-}
@@ -36,6 +38,8 @@ services:
     depends_on:
       llm:
         condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - document_data:/data/documents
       - embedding_model_cache:/root/.cache/huggingface

@@ -35,6 +35,19 @@ class MessageRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class SourceRef(BaseModel):
+    institution: str | None = None
+    source_file: str | None = None
+    chunk_type: str | None = None
+    similarity: float | None = None
+
+
+class ChatReplyResponse(BaseModel):
+    reply: str
+    sources: list[SourceRef] = Field(default_factory=list)
+    no_reliable_source: bool = False
+
+
 class ConversationDetailResponse(BaseModel):
     id: UUID
     candidat_id: UUID

@@ -1,4 +1,10 @@
-"""Query embeddings and similarity retrieval from the existing PostgreSQL RAG table."""
+﻿"""Query embeddings and similarity retrieval from the existing PostgreSQL RAG table.
+
+Adapted for the current houssem/0001 schema:
+- keeps legacy active rag_chunks rows (document_version_id IS NULL)
+- for versioned rows, enforces current DISPONIBLE version of an ACTIF document
+- does NOT rely on Ali's catalogue columns (statut_publication etc.) which are not in 0001
+"""
 
 import logging
 import math
@@ -90,6 +96,8 @@ def embed_texts(texts: list[str], batch_size: int = 16) -> list[list[float]]:
         ) from exc
 
 
+# Compatible with schema 0001 (houssem): legacy chunks have no document_version_id.
+# Versioned chunks are allowed only when the linked version/document is current and active.
 _PUBLISHED_DOCUMENT_FILTER = """
 AND (
     rag_chunks.document_version_id IS NULL
@@ -100,14 +108,14 @@ AND (
         WHERE dv.id = rag_chunks.document_version_id
           AND dv.statut = 'DISPONIBLE'
           AND d.statut = 'ACTIF'
-          AND d.statut_publication = 'PUBLIE'
           AND d.version_courante = dv.numero
     )
 )
 """
 
+
 def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
-    """Use pgvector cosine search, exact specialization codes, and institution hints."""
+    """Use pgvector cosine search over active rag_chunks (0001-compatible)."""
     embedding = _query_embedding(question)
     vector = "[" + ",".join(repr(value) for value in embedding) + "]"
     folded_question = question.casefold()
@@ -140,8 +148,6 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
     )
     semantic_chunks = [dict(row) for row in semantic_result.mappings().all()]
 
-    # List questions need the complete set of existing specialization records;
-    # pure nearest-neighbour search can otherwise omit valid tracks.
     list_chunks = []
     if _SPECIALIZATION_LIST_TERMS.search(question):
         list_institution_clause = (
@@ -208,8 +214,8 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
         )
         bac_path_chunks = [dict(row) for row in bac_path_result.mappings().all()]
 
-    # Acronyms often carry more meaning than their multilingual embedding score.
-    # Supplement vector hits with exact IIT specialization codes when present.
+    # Acronyms often carry more meaning than their embedding score: supplement
+    # vector hits with exact IIT specialization codes when present (master).
     exact_codes = sorted({code for code in ("GLID", "SDIA") if re.search(rf"\b{code}\b", question, re.IGNORECASE)})
     lexical_chunks = []
     if exact_codes:
@@ -231,14 +237,21 @@ def retrieve_relevant_chunks(db: Session, question: str) -> list[dict]:
         )
         lexical_chunks = [dict(row) for row in lexical_result.mappings().all()]
 
-    merged = []
-    seen_content = set()
+    # List questions need the complete set of existing specialization records;
+    # pure nearest-neighbour search can otherwise omit valid tracks (master).
+    merged_by_content = {}
     result_limit = max(params["top_k"], 20) if bac_path_chunks else params["top_k"]
     for chunk in [*institution_chunks, *list_chunks, *bac_path_chunks, *lexical_chunks, *semantic_chunks]:
         content = chunk.get("content")
-        if content and content not in seen_content:
-            seen_content.add(content)
-            merged.append(chunk)
-        if len(merged) >= result_limit:
-            break
-    return merged
+        if not isinstance(content, str) or not content.strip():
+            continue
+        normalized_content = re.sub(r"\s+", " ", content).strip().casefold()
+        current = merged_by_content.get(normalized_content)
+        if current is None or (chunk.get("similarity") or 0) > (current.get("similarity") or 0):
+            merged_by_content[normalized_content] = chunk
+
+    return sorted(
+        merged_by_content.values(),
+        key=lambda chunk: chunk.get("similarity") or 0,
+        reverse=True,
+    )[:result_limit]

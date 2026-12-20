@@ -100,8 +100,18 @@ def _configure_llama(monkeypatch):
     monkeypatch.setattr(settings, "LLM_BASE_URL", "http://llm:8080/v1")
 
 
+def _use_existing_pipeline(monkeypatch):
+    """Ces tests master ciblent le pipeline existant, pas le routage agentique."""
+    monkeypatch.setattr(
+        chatbot_service.agent_chat,
+        "route",
+        lambda question: chatbot_service.AgentRoute.EXISTING,
+    )
+
+
 def test_gemma_provider_receives_recent_history_and_retrieved_chunks(monkeypatch):
     _configure_llama(monkeypatch)
+    _use_existing_pipeline(monkeypatch)
     monkeypatch.setattr(settings, "LLM_HISTORY_LIMIT", 1)
     captured = {}
 
@@ -135,21 +145,9 @@ def test_gemma_provider_receives_recent_history_and_retrieved_chunks(monkeypatch
     assert question in captured["messages"][-1]["content"]
 
 
-def test_direct_glid_after_baccalaureate_uses_fixed_rule_without_model(monkeypatch):
-    _configure_llama(monkeypatch)
-    monkeypatch.setattr(chatbot_service, "retrieve_relevant_chunks", lambda db, question: [])
-    monkeypatch.setattr(chatbot_service, "generate", lambda *args, **kwargs: pytest.fail("model should not be called"))
-
-    answer = chatbot_service.generate_reply(
-        SimpleNamespace(), "Can I enter GLID directly after my baccalaureate?", db=object()
-    )
-
-    assert "baccalaureate alone does not allow direct entry to GLID" in answer
-    assert "preparatory pathway or an eligible licence" in answer
-
-
 def test_empty_retrieval_returns_unavailable_answer_without_model(monkeypatch):
     _configure_llama(monkeypatch)
+    _use_existing_pipeline(monkeypatch)
     monkeypatch.setattr(chatbot_service, "retrieve_relevant_chunks", lambda db, question: [])
     monkeypatch.setattr(chatbot_service, "generate", lambda *args, **kwargs: pytest.fail("model should not be called"))
 
@@ -162,6 +160,7 @@ def test_empty_retrieval_returns_unavailable_answer_without_model(monkeypatch):
 
 def test_specialization_list_is_built_only_from_retrieved_records(monkeypatch):
     _configure_llama(monkeypatch)
+    _use_existing_pipeline(monkeypatch)
     chunks = [
         {
             "institution": "Institut International de Technologie (IIT)",
@@ -189,6 +188,7 @@ def test_specialization_list_is_built_only_from_retrieved_records(monkeypatch):
 
 def test_institution_comparison_reports_missing_source_details(monkeypatch):
     _configure_llama(monkeypatch)
+    _use_existing_pipeline(monkeypatch)
     chunks = [
         {
             "institution": "Institut International de Technologie (IIT), Sfax",
@@ -215,6 +215,7 @@ def test_institution_comparison_reports_missing_source_details(monkeypatch):
 
 def test_after_baccalaureate_lists_only_recorded_admission_conditions(monkeypatch):
     _configure_llama(monkeypatch)
+    _use_existing_pipeline(monkeypatch)
     chunks = [
         {
             "institution": "IIT",
@@ -237,4 +238,7 @@ def test_after_baccalaureate_lists_only_recorded_admission_conditions(monkeypatc
     assert "Cycle Preparatoire (IIT)" in answer
     assert "Baccalauréat scientifique" in answer
     assert "Licence Gestion (ISB)" in answer
-    assert "le bac seul ne donne pas accès directement à GLID ou SDIA" in answer
+    # Phase 2 : aucune regle GLID/SDIA n'est codee en dur ; seules les valeurs
+    # sourcées peuvent etre restituees.
+    assert "GLID" not in answer
+    assert "SDIA" not in answer
