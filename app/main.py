@@ -1,4 +1,4 @@
-﻿"""Point d'entree de l'application SmartCampus AI."""
+"""Point d'entree de l'application SmartCampus AI."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -41,7 +41,11 @@ async def lifespan(app: FastAPI):
         _ensure_user_auth_columns()
     except Exception as exc:
         raise RuntimeError("Echec de la mise a jour du schema utilisateur.") from exc
-    # CrÃ©ation des tables au dÃ©marrage si activÃ©e (dev). En production, prÃ©fÃ©rer les migrations Alembic.
+    try:
+        _ensure_candidature_columns()
+    except Exception as exc:
+        raise RuntimeError("Echec de la mise a jour du schema candidature.") from exc
+    # Creation des tables au demarrage si activee (dev). En production, preferer les migrations Alembic.
     try:
         if settings.CREATE_TABLES_ON_STARTUP:
             Base.metadata.create_all(bind=engine)
@@ -120,5 +124,26 @@ def _ensure_user_auth_columns(database_engine: Engine = engine) -> None:
         connection.execute(
             text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub ON users (google_sub)")
         )
+
+
+def _ensure_candidature_columns(database_engine: Engine = engine) -> None:
+    if not inspect(database_engine).has_table("candidatures"):
+        return
+    columns = {column["name"] for column in inspect(database_engine).get_columns("candidatures")}
+    statements = []
+    if "telephone" not in columns:
+        statements.append("ALTER TABLE candidatures ADD COLUMN telephone VARCHAR(40)")
+    if "serie_bac" not in columns:
+        statements.append("ALTER TABLE candidatures ADD COLUMN serie_bac VARCHAR(120)")
+    if "moyenne_generale" not in columns:
+        statements.append("ALTER TABLE candidatures ADD COLUMN moyenne_generale VARCHAR(20)")
+    if "consentement_donnees" not in columns:
+        statements.append("ALTER TABLE candidatures ADD COLUMN consentement_donnees BOOLEAN NOT NULL DEFAULT FALSE")
+    if "consentement_contact" not in columns:
+        statements.append("ALTER TABLE candidatures ADD COLUMN consentement_contact BOOLEAN NOT NULL DEFAULT FALSE")
+    if statements:
+        with database_engine.begin() as connection:
+            for statement in statements:
+                connection.execute(text(statement))
 
 

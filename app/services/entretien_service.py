@@ -1,4 +1,4 @@
-﻿"""Service - Entretiens et demandes de complement."""
+"""Service - Entretiens et demandes de complement."""
 
 from datetime import datetime
 from typing import Optional
@@ -16,18 +16,38 @@ from app.schemas.entretien import DemandeComplementCreate, DemandeComplementRead
 from app.services.candidature_service import can_access_candidature
 
 
+def _default_interviewer_id(db: Session) -> UUID | None:
+    user = (
+        db.query(User)
+        .filter(User.role == UserRole.RESPONSABLE_ENTRETIEN, User.est_actif.is_(True))
+        .order_by(User.date_creation.asc())
+        .first()
+    )
+    return user.id if user else None
+
+
 def create_entretien(db: Session, candidature_id: UUID, user: User, data: EntretienCreate) -> Entretien:
-    if user.role != UserRole.RESPONSABLE_ENTRETIEN and user.role != UserRole.ADMINISTRATEUR:
-        raise forbidden("FORBIDDEN_ROLE", "Seul un responsable d'entretien peut organiser un entretien.")
     candidature = db.query(Candidature).filter(Candidature.id == candidature_id).first()
     if candidature is None:
         raise not_found("CANDIDATURE_NOT_FOUND", "Candidature introuvable.")
+
+    if user.role == UserRole.CANDIDAT:
+        if candidature.candidat_id != user.id:
+            raise forbidden("FORBIDDEN_CANDIDATURE_ACCESS", "Acces refuse a cette candidature.")
+        responsable_id = _default_interviewer_id(db)
+        if responsable_id is None:
+            raise bad_request("NO_INTERVIEWER_AVAILABLE", "Aucun responsable d'entretien n'est disponible pour planifier le rendez-vous.")
+    elif user.role in {UserRole.RESPONSABLE_ENTRETIEN, UserRole.ADMINISTRATEUR}:
+        responsable_id = user.id
+    else:
+        raise forbidden("FORBIDDEN_ROLE", "Role non autorise pour planifier un entretien.")
+
     existing = db.query(Entretien).filter(Entretien.candidature_id == candidature_id).first()
     if existing is not None:
         raise conflict("ENTRETIEN_ALREADY_EXISTS", "Une candidature ne peut avoir qu'un seul entretien.")
     entretien = Entretien(
         candidature_id=candidature_id,
-        responsable_entretien_id=user.id,
+        responsable_entretien_id=responsable_id,
         date=data.date,
         approuve=False,
     )

@@ -1,4 +1,4 @@
-﻿"""Schema Pydantic."""
+"""Schema Pydantic."""
 
 from app.schemas.auth import LoginRequest, MeResponse, RefreshRequest, TokenResponse
 from app.schemas.candidature import (

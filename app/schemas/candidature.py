@@ -1,4 +1,4 @@
-﻿"""Schema Pydantic - Candidature."""
+"""Schema Pydantic - Candidature."""
 
 from datetime import datetime
 from enum import Enum
@@ -25,6 +25,11 @@ class DecisionCandidatureEnum(str, Enum):
 
 class CandidatureCreate(BaseModel):
     parcours_id: UUID
+    telephone: Optional[str] = Field(default=None, max_length=40)
+    serie_bac: Optional[str] = Field(default=None, max_length=120)
+    moyenne_generale: Optional[str] = Field(default=None, max_length=20)
+    consentement_donnees: bool = False
+    consentement_contact: bool = False
 
 
 class CandidatureDecision(BaseModel):

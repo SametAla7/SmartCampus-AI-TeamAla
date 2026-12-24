@@ -1,4 +1,4 @@
-﻿"""Service - Pre-analyse des equivalences academiques."""
+"""Service - Pre-analyse des equivalences academiques."""
 
 from __future__ import annotations
 

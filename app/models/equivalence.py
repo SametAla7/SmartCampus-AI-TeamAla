@@ -1,4 +1,4 @@
-﻿"""Modeles SQLAlchemy - Demandes d'equivalence academique."""
+"""Modeles SQLAlchemy - Demandes d'equivalence academique."""
 
 import uuid
 from datetime import datetime, timezone

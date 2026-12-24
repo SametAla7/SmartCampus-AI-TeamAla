@@ -1,4 +1,4 @@
-﻿"""Schemas Pydantic - Equivalence."""
+"""Schemas Pydantic - Equivalence."""
 
 from datetime import datetime
 from typing import Optional

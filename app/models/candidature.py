@@ -1,4 +1,4 @@
-﻿"""Modeles SQLAlchemy - Candidature, DecisionCandidature (extension) et QCM."""
+"""Modeles SQLAlchemy - Candidature, DecisionCandidature (extension) et QCM."""
 
 import uuid
 from datetime import datetime, timezone
@@ -65,7 +65,7 @@ class DecisionCandidature(Base):
 
     Le diagramme UML initial ne descrive pas explicitement cet etre ; il est
     ajoute pour tracer les decisions de validation (accepter / rejeter /
-    reorienter) de facon traÃ§able.
+    reorienter) de facon tracable.
     """
 
     __tablename__ = "decision_candidatures"

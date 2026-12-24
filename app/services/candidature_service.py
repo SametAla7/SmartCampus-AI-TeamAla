@@ -1,4 +1,4 @@
-﻿"""Service - Candidatures (creation, consultation, decisions academiques)."""
+"""Service - Candidatures (creation, consultation, decisions academiques)."""
 
 from datetime import datetime, timezone
 from typing import Optional
@@ -44,6 +44,11 @@ def create_candidature(db: Session, candidat: User, data: CandidatureCreate) -> 
         parcours_id=parcours.id,
         statut=CandidatureStatut.EN_ATTENTE,
         responsable_academique_id=_resolve_default_responsable_academique_id(),
+        telephone=data.telephone,
+        serie_bac=data.serie_bac,
+        moyenne_generale=data.moyenne_generale,
+        consentement_donnees=bool(data.consentement_donnees),
+        consentement_contact=bool(data.consentement_contact),
     )
     db.add(candidature)
     db.commit()
@@ -141,6 +146,11 @@ def _to_read(candidature: Candidature) -> CandidatureRead:
         statut=candidature.statut,
         responsable_academique_id=candidature.responsable_academique_id,
         decision=_latest_decision(candidature),
+        telephone=getattr(candidature, "telephone", None),
+        serie_bac=getattr(candidature, "serie_bac", None),
+        moyenne_generale=getattr(candidature, "moyenne_generale", None),
+        consentement_donnees=bool(getattr(candidature, "consentement_donnees", False)),
+        consentement_contact=bool(getattr(candidature, "consentement_contact", False)),
     )
 
 def decide_candidature(

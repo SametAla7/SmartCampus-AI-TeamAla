@@ -1,4 +1,4 @@
-﻿"""Routes - Equivalences academiques."""
+"""Routes - Equivalences academiques."""
 
 from uuid import UUID
 

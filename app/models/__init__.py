@@ -1,4 +1,4 @@
-﻿"""Modeles SQLAlchemy de la plateforme."""
+"""Modeles SQLAlchemy de la plateforme."""
 
 from app.models.candidature import Candidature, CandidatureStatut, DecisionCandidature, DecisionCandidatureDecision, QCM
 from app.models.conversation import Conversation, Message
