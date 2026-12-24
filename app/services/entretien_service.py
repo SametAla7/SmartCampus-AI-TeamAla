@@ -1,4 +1,4 @@
-"""Service - Entretiens et demandes de complement."""
+﻿"""Service - Entretiens et demandes de complement."""
 
 from datetime import datetime
 from typing import Optional
@@ -105,3 +105,4 @@ def list_demandes_complement(db: Session, candidature_id: UUID, user: User) -> l
         .all()
     )
     return [DemandeComplementRead.model_validate(d) for d in demandes]
+

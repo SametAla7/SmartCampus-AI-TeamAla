@@ -1,4 +1,4 @@
-"""Service - Candidatures (creation, consultation, decisions academiques)."""
+﻿"""Service - Candidatures (creation, consultation, decisions academiques)."""
 
 from datetime import datetime, timezone
 from typing import Optional
@@ -218,3 +218,4 @@ def submit_qcm_for_user(db: Session, candidature_id: UUID, user: User, data: QCM
 def get_qcm_result_for_user(db: Session, candidature_id: UUID, user: User) -> QCMResultRead:
     qcm = get_qcm_for_user(db, candidature_id, user)
     return QCMResultRead(score=qcm.score, date=qcm.date)
+

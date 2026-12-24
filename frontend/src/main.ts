@@ -1,4 +1,4 @@
-import 'zone.js';
+﻿import 'zone.js';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, Routes } from '@angular/router';
@@ -15,6 +15,7 @@ const routes: Routes = [
   { path: 'preinscription', loadComponent: () => import('./app/preinscription/preinscription.component').then(m => m.PreinscriptionComponent) },
   { path: 'qcm', loadComponent: () => import('./app/qcm/qcm.component').then(m => m.QcmComponent) },
   { path: 'dossier', loadComponent: () => import('./app/dossier/dossier.component').then(m => m.DossierComponent) },
+  { path: 'equivalence', loadComponent: () => import('./app/equivalence/equivalence.component').then(m => m.EquivalenceComponent) },
   { path: 'responsable-academique', loadComponent: () => import('./app/responsable-academique/responsable-academique.component').then(m => m.ResponsableAcademiqueComponent) },
   { path: 'responsable-entretien', loadComponent: () => import('./app/responsable-entretien/responsable-entretien.component').then(m => m.ResponsableEntretienComponent) },
   { path: 'direction', loadComponent: () => import('./app/direction/direction.component').then(m => m.DirectionComponent) },
@@ -37,3 +38,4 @@ bootstrapApplication(AppComponent, {
     provideRouter(routes)
   ]
 });
+

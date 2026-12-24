@@ -1,4 +1,4 @@
-"""Schema Pydantic."""
+﻿"""Schema Pydantic."""
 
 from app.schemas.auth import LoginRequest, MeResponse, RefreshRequest, TokenResponse
 from app.schemas.candidature import (
@@ -19,6 +19,12 @@ from app.schemas.conversation import (
 )
 from app.schemas.dashboard import DashboardExportFormat, DashboardStats
 from app.schemas.document import DocumentRead
+from app.schemas.equivalence import (
+    DemandeEquivalenceCreate,
+    DemandeEquivalenceRead,
+    EquivalenceDecision,
+    MatiereEquivalenceCreate,
+)
 from app.schemas.entretien import (
     DemandeComplementCreate,
     DemandeComplementRead,
@@ -70,3 +76,4 @@ __all__ = [
     "UserStatusUpdate",
     "UserUpdate",
 ]
+

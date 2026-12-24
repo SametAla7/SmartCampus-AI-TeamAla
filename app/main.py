@@ -1,4 +1,4 @@
-"""Point d'entree de l'application SmartCampus AI."""
+﻿"""Point d'entree de l'application SmartCampus AI."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, inspect, text
 
-from app.api import admin, auth, candidatures, conversations, dashboard, documents, entretiens, oauth, parcours, users
+from app.api import admin, auth, candidatures, conversations, dashboard, documents, entretiens, equivalences, oauth, parcours, users
 from app.core.config import settings
 from app.core.errors import APIError
 from app.db.base import Base
@@ -41,7 +41,7 @@ async def lifespan(app: FastAPI):
         _ensure_user_auth_columns()
     except Exception as exc:
         raise RuntimeError("Echec de la mise a jour du schema utilisateur.") from exc
-    # Création des tables au démarrage si activée (dev). En production, préférer les migrations Alembic.
+    # CrÃ©ation des tables au dÃ©marrage si activÃ©e (dev). En production, prÃ©fÃ©rer les migrations Alembic.
     try:
         if settings.CREATE_TABLES_ON_STARTUP:
             Base.metadata.create_all(bind=engine)
@@ -83,6 +83,7 @@ app.include_router(auth.router, prefix=settings.API_PREFIX)
 app.include_router(oauth.router, prefix=settings.API_PREFIX)
 app.include_router(users.router, prefix=settings.API_PREFIX)
 app.include_router(parcours.router, prefix=settings.API_PREFIX)
+app.include_router(equivalences.router, prefix=settings.API_PREFIX)
 app.include_router(conversations.router, prefix=settings.API_PREFIX)
 app.include_router(candidatures.router, prefix=settings.API_PREFIX)
 app.include_router(entretiens.router, prefix=settings.API_PREFIX)
@@ -119,3 +120,5 @@ def _ensure_user_auth_columns(database_engine: Engine = engine) -> None:
         connection.execute(
             text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub ON users (google_sub)")
         )
+
+

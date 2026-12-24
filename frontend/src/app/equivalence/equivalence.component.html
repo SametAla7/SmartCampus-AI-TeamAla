@@ -1,0 +1,106 @@
+﻿<main class="eq-page">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">◎</span><strong>SmartCampus AI</strong></div>
+    <span class="role">Espace candidat · Equivalence</span>
+    <div class="top-actions"><button class="ghost" (click)="back()">Retour dossier</button><button class="avatar" (click)="logout()">{{ initials }}</button></div>
+  </header>
+
+  <section class="content">
+    <div class="intro">
+      <h1>Demande d'equivalence academique</h1>
+      <p>Ajoutez vos matieres deja validees pour obtenir une pre-analyse automatique. La decision finale reste prise par un responsable academique.</p>
+    </div>
+
+    <div *ngIf="loading" class="state">Chargement...</div>
+    <div *ngIf="error" class="banner error">{{ error }}</div>
+    <div *ngIf="success" class="banner success">{{ success }}</div>
+
+    <div class="grid" *ngIf="!loading">
+      <section class="card">
+        <h2>1. Creer le dossier</h2>
+        <label>Parcours cible
+          <select [(ngModel)]="parcoursCibleId">
+            <option *ngFor="let p of parcours" [value]="p.id">{{ p.nom }} ({{ p.etablissement }})</option>
+          </select>
+        </label>
+        <label>Candidature liee (optionnel)
+          <select [(ngModel)]="candidatureId">
+            <option value="">Aucune</option>
+            <option *ngFor="let c of candidatures" [value]="c.id">{{ c.parcours.nom }} - {{ c.id.slice(0,8) }}</option>
+          </select>
+        </label>
+        <div class="row">
+          <label>Etablissement d'origine<input [(ngModel)]="etablissementOrigine" placeholder="Ex. ISET Tunis"></label>
+          <label>Formation d'origine<input [(ngModel)]="formationOrigine" placeholder="Ex. Licence Informatique"></label>
+        </div>
+
+        <h3>Matieres validees</h3>
+        <div class="matiere" *ngFor="let m of matieres; let i = index">
+          <div class="matiere-grid">
+            <label>Nom de la matiere<input [(ngModel)]="m.nom_matiere" placeholder="Ex. Algorithmique"></label>
+            <label>Note /20<input type="number" [(ngModel)]="m.note" min="0" max="20" step="0.1"></label>
+            <label>Credits<input type="number" [(ngModel)]="m.credits" min="0" step="0.5"></label>
+            <label>Heures<input type="number" [(ngModel)]="m.heures" min="0"></label>
+          </div>
+          <label>Description (optionnel)<input [(ngModel)]="m.description" placeholder="Contenu / competences"></label>
+          <button type="button" class="link danger" (click)="removeMatiere(i)" *ngIf="matieres.length > 1">Retirer</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" (click)="addMatiere()">+ Ajouter une matiere</button>
+          <button type="button" class="primary" (click)="submit()" [disabled]="saving">{{ saving ? 'Envoi...' : 'Soumettre le dossier' }}</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Pre-analyse et rapport</h2>
+        <div *ngIf="!demandes.length" class="muted">Aucune demande pour le moment.</div>
+        <div class="list" *ngIf="demandes.length">
+          <button class="list-item" *ngFor="let d of demandes" (click)="select(d)" [class.active]="selected?.id===d.id">
+            <span>{{ d.formation_origine || 'Demande' }}</span>
+            <small>{{ d.statut }} <ng-container *ngIf="d.score_global !== null && d.score_global !== undefined">· {{ d.score_global }}/100</ng-container></small>
+          </button>
+        </div>
+
+        <div *ngIf="selected as d" class="detail">
+          <div class="detail-head">
+            <div><strong>{{ d.formation_origine || 'Dossier' }}</strong><div class="muted">{{ d.etablissement_origine || 'Etablissement non renseigne' }}</div></div>
+            <span class="badge" [attr.data-status]="d.statut">{{ d.statut }}</span>
+          </div>
+
+          <div class="score" *ngIf="d.score_global !== null && d.score_global !== undefined">
+            <div class="score-num">{{ d.score_global }}<small>/100</small></div>
+            <div class="muted">Score global indicatif</div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="primary" (click)="analyze(d)" [disabled]="analyzing">{{ analyzing ? 'Analyse...' : 'Lancer la pre-analyse' }}</button>
+          </div>
+
+          <div *ngIf="d.correspondances?.length" class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Matiere source</th><th>Matiere cible</th><th>Correspondance</th><th>Score</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let c of d.correspondances">
+                  <td>{{ c.matiere_source }}</td>
+                  <td>{{ c.matiere_cible }}</td>
+                  <td><span class="pill" [attr.data-s]="c.statut">{{ c.statut }}</span></td>
+                  <td>{{ c.score }}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div *ngIf="d.rapport" class="report">
+            <strong>Rapport</strong>
+            <p>{{ d.rapport }}</p>
+            <p class="muted"><em>Note : cette pre-analyse aide a la decision. La validation finale est humaine (responsable academique).</em></p>
+          </div>
+          <div *ngIf="d.commentaire_decision" class="report decision">
+            <strong>Decision du responsable</strong>
+            <p>{{ d.commentaire_decision }}</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>

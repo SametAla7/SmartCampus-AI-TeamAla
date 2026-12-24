@@ -1,4 +1,4 @@
-"""Schema Pydantic - Candidature."""
+﻿"""Schema Pydantic - Candidature."""
 
 from datetime import datetime
 from enum import Enum
@@ -41,6 +41,11 @@ class CandidatureRead(BaseModel):
     statut: CandidatureStatutEnum
     responsable_academique_id: Optional[UUID] = None
     decision: Optional["DecisionCandidatureRead"] = None
+    telephone: Optional[str] = None
+    serie_bac: Optional[str] = None
+    moyenne_generale: Optional[str] = None
+    consentement_donnees: bool = False
+    consentement_contact: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -60,3 +65,4 @@ class CandidatureListResponse(BaseModel):
     total: int
     page: int
     limit: int
+

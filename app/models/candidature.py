@@ -1,11 +1,11 @@
-"""Modeles SQLAlchemy - Candidature, DecisionCandidature (extension) et QCM."""
+﻿"""Modeles SQLAlchemy - Candidature, DecisionCandidature (extension) et QCM."""
 
 import uuid
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 
-from sqlalchemy import DateTime, Enum as SAEnum, Float, ForeignKey, String, Text, Uuid
+from sqlalchemy import Boolean, DateTime, Enum as SAEnum, Float, ForeignKey, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -41,6 +41,12 @@ class Candidature(Base):
     date_depot: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     statut: Mapped[CandidatureStatut] = mapped_column(SAEnum(CandidatureStatut, name="candidature_statut"), nullable=False, default=CandidatureStatut.EN_ATTENTE)
     responsable_academique_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    # Champs preinscription (optionnels)
+    telephone: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    serie_bac: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    moyenne_generale: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    consentement_donnees: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="0")
+    consentement_contact: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="0")
 
     candidat: Mapped[User] = relationship(foreign_keys=[candidat_id])
     parcours: Mapped[Parcours] = relationship(back_populates="candidatures", foreign_keys=[parcours_id])
@@ -59,7 +65,7 @@ class DecisionCandidature(Base):
 
     Le diagramme UML initial ne descrive pas explicitement cet etre ; il est
     ajoute pour tracer les decisions de validation (accepter / rejeter /
-    reorienter) de facon traçable.
+    reorienter) de facon traÃ§able.
     """
 
     __tablename__ = "decision_candidatures"
@@ -95,3 +101,5 @@ class QCM(Base):
 
     def __repr__(self) -> str:  # pragma: no cover - utilitaire de debogage
         return f"<QCM id={self.id} candidature_id={self.candidature_id} score={self.score}>"
+
+
