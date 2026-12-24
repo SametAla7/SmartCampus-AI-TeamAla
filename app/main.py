@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, inspect, text
 
-from app.api import admin, auth, candidatures, conversations, dashboard, documents, entretiens, equivalences, oauth, parcours, users
+from app.api import admin, agent, auth, candidatures, conversations, dashboard, documents, entretien_intelligent, entretiens, equivalences, oauth, parcours, users
 from app.core.config import settings
 from app.core.errors import APIError
 from app.db.base import Base
@@ -89,8 +89,10 @@ app.include_router(users.router, prefix=settings.API_PREFIX)
 app.include_router(parcours.router, prefix=settings.API_PREFIX)
 app.include_router(equivalences.router, prefix=settings.API_PREFIX)
 app.include_router(conversations.router, prefix=settings.API_PREFIX)
+app.include_router(agent.router, prefix=settings.API_PREFIX)
 app.include_router(candidatures.router, prefix=settings.API_PREFIX)
 app.include_router(entretiens.router, prefix=settings.API_PREFIX)
+app.include_router(entretien_intelligent.router, prefix=settings.API_PREFIX)
 app.include_router(documents.router, prefix=settings.API_PREFIX)
 app.include_router(dashboard.router, prefix=settings.API_PREFIX)
 app.include_router(admin.router, prefix=settings.API_PREFIX)

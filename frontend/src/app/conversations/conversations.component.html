@@ -5,7 +5,7 @@
       <span class="step active"><b>1</b>Discuter</span><i></i>
       <span class="step" (click)="openOrientation()"><b>2</b>Orientation</span><i></i>
       <span class="step" (click)="openPreinscription()"><b>3</b>Préinscription</span><i></i>
-      <span class="step"><b>4</b>QCM</span><i></i>
+      <span class="step" (click)="router.navigate(['/entretien-intelligent'])"><b>4</b>Test de niveau</span><i></i>
       <span class="step"><b>5</b>Rendez-vous</span>
     </nav>
     <div class="top-actions"><span>FR</span><span>TN</span><button>Auto</button><span>♧</span><button class="avatar" (click)="logout()">{{ initials }}</button></div>
@@ -54,8 +54,26 @@
         <label>Langue détectée</label><strong>Arabi / tunisien</strong>
         <label>Intérêts</label><div><em>Informatique</em><em>Maths</em></div>
       </section>
-      <section class="agent-card"><strong>✦ Agent actif : Orientation</strong><p>Intention détectée : orientation (0,93).<br>Prochaine action : comparer Licence et Prépa.</p></section>
-      <button class="cta" (click)="openPreinscription()">Lancer la préinscription</button>
+      <section class="agent-card">
+        <strong>✦ Agent guidé : Préinscription &amp; rendez-vous</strong>
+        <p *ngIf="!agentSession">L'agent recueille vos informations étape par étape, vous présente un récapitulatif et n'enregistre qu'après votre confirmation.</p>
+        <button *ngIf="!agentSession" class="agent-start" (click)="startAgent()" [disabled]="agentBusy">Démarrer avec l'agent</button>
+        <ng-container *ngIf="agentSession">
+          <p class="agent-question">{{ agentSession.question_courante }}</p>
+          <pre *ngIf="agentSession.recapitulatif" class="agent-recap">{{ agentSession.recapitulatif }}</pre>
+          <div *ngIf="agentSession.statut === 'EN_ATTENTE_CONFIRMATION'" class="agent-actions">
+            <button class="agent-confirm" (click)="confirmAgent(true)" [disabled]="agentBusy">Confirmer l'enregistrement</button>
+            <button class="agent-reject" (click)="confirmAgent(false)" [disabled]="agentBusy">Modifier</button>
+          </div>
+          <form *ngIf="agentSession.statut === 'EN_COURS'" (ngSubmit)="sendAgentMessage()" class="agent-form">
+            <input [(ngModel)]="agentDraft" name="agentDraft" placeholder="Votre réponse…" [disabled]="agentBusy">
+            <button type="submit" [disabled]="agentBusy || !agentDraft.trim()">➤</button>
+          </form>
+          <p *ngIf="agentSession.statut === 'ENREGISTRE'" class="agent-done">✓ Demande enregistrée.</p>
+        </ng-container>
+        <p *ngIf="agentError" class="agent-error">{{ agentError }}</p>
+      </section>
+      <button class="cta" (click)="openPreinscription()">Formulaire de préinscription</button>
       <button class="outline" (click)="draft = 'Je souhaite parler à un conseiller.'">Parler à un conseiller</button>
     </aside>
   </div>

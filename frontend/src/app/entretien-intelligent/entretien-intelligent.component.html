@@ -1,0 +1,96 @@
+<main class="interview-shell">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✦</span><strong>SmartCampus AI</strong></div>
+    <nav class="steps">
+      <span class="step" (click)="router.navigate(['/conversations'])"><b>1</b>Discuter</span><i></i>
+      <span class="step" (click)="router.navigate(['/orientation'])"><b>2</b>Orientation</span><i></i>
+      <span class="step" (click)="router.navigate(['/preinscription'])"><b>3</b>Préinscription</span><i></i>
+      <span class="step active"><b>4</b>Test de niveau</span><i></i>
+      <span class="step" (click)="router.navigate(['/dossier'])"><b>5</b>Dossier</span>
+    </nav>
+    <button class="avatar" (click)="logout()">↪</button>
+  </header>
+
+  <section class="content">
+    <h1>Entretien intelligent · test adapté à votre formation</h1>
+    <p class="subtitle">Les questions s'adaptent à votre niveau. Vos réponses sont évaluées selon les critères de la formation et un rapport détaillé est généré à la fin.</p>
+
+    <div *ngIf="!state" class="card start">
+      <label for="parcours">Formation souhaitée</label>
+      <select id="parcours" [(ngModel)]="parcoursId">
+        <option *ngFor="let p of parcours" [value]="p.id">{{ p.nom }} ({{ p.etablissement }})</option>
+      </select>
+      <button class="primary" (click)="demarrer()" [disabled]="busy || !parcoursId">Démarrer le test</button>
+    </div>
+
+    <ng-container *ngIf="state">
+      <div class="progress">
+        <span>Question {{ state.index_courant + (state.question ? 1 : 0) }} / {{ state.total_questions }}</span>
+        <span>Difficulté actuelle : {{ state.difficulte_courante }}</span>
+      </div>
+      <div class="bar"><i [style.width.%]="(state.index_courant / state.total_questions) * 100"></i></div>
+
+      <div *ngIf="state.dernier_feedback" class="feedback">Retour sur votre réponse : {{ state.dernier_feedback }}</div>
+
+      <div *ngIf="state.statut === 'EN_COURS' && state.question" class="card question">
+        <div class="meta">{{ state.question.competence }} · {{ state.question.difficulte }}</div>
+        <h2>{{ state.question.enonce }}</h2>
+        <ng-container *ngIf="state.question.type_question === 'QCM' && state.question.options">
+          <label *ngFor="let option of state.question.options; let i = index" class="option">
+            <input type="radio" [name]="'q-' + state.question.id" [value]="option" [(ngModel)]="reponse">
+            <span>{{ i + 1 }}. {{ option }}</span>
+          </label>
+        </ng-container>
+        <textarea *ngIf="state.question.type_question === 'TEXTE'" [(ngModel)]="reponse" rows="5" placeholder="Rédigez votre réponse en quelques phrases…"></textarea>
+        <button class="primary" (click)="soumettre()" [disabled]="busy || !reponse.trim()">Valider la réponse</button>
+      </div>
+
+      <div *ngIf="state.statut === 'TERMINE' && state.rapport" class="card report">
+        <h2>Rapport de compétences</h2>
+        <div class="score">
+          <strong>{{ state.rapport.score_global }} / 100</strong>
+          <span>Niveau : {{ state.rapport.niveau }}</span>
+        </div>
+        <p class="recommandation">{{ state.rapport.recommandation }}</p>
+        <div class="columns">
+          <div>
+            <h3>Points forts</h3>
+            <ul><li *ngFor="let c of state.rapport['compétences_maîtrisées']">{{ c }}</li></ul>
+            <p *ngIf="!state.rapport['compétences_maîtrisées'].length">Aucune compétence validée pour le moment.</p>
+          </div>
+          <div>
+            <h3>Points à améliorer</h3>
+            <ul><li *ngFor="let c of state.rapport.points_a_ameliorer">{{ c }}</li></ul>
+            <p *ngIf="!state.rapport.points_a_ameliorer.length">Aucun point faible identifié.</p>
+          </div>
+        </div>
+        <h3>Détail par compétence</h3>
+        <table>
+          <thead><tr><th>Compétence</th><th>Score</th><th>Niveau</th><th>À revoir</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of state.rapport.detail_par_competence">
+              <td>{{ c.competence }}</td><td>{{ c.score }} %</td><td>{{ c.niveau }}</td><td>{{ c.reponses_non_fiables }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div *ngIf="state.rapport.avertissement" class="warning">
+          <strong>⚠ Évaluation partielle</strong>
+          <p>{{ state.rapport.avertissement }}</p>
+          <ul><li *ngFor="let signal of state.rapport.reponses_non_fiables">{{ signal }}</li></ul>
+        </div>
+        <details>
+          <summary>Corrigé détaillé de vos réponses</summary>
+          <div *ngFor="let r of state.rapport.reponses" class="answer">
+            <strong>{{ r.competence }} · {{ r.score | number:'1.0-2' }}/1 {{ r.evaluation_fiable ? '' : '· non fiable' }}</strong>
+            <p>{{ r.enonce }}</p>
+            <p><em>Votre réponse :</em> {{ r.reponse_donnee }}</p>
+            <p><em>Référence :</em> {{ r.reponse_attendue }}</p>
+            <p>{{ r.feedback }}</p>
+          </div>
+        </details>
+      </div>
+    </ng-container>
+
+    <div *ngIf="error" class="error">{{ error }}</div>
+  </section>
+</main>

@@ -14,6 +14,18 @@ interface Parcours {
   created_at: string;
 }
 
+interface AgentSession {
+  id: string;
+  statut: 'EN_COURS' | 'EN_ATTENTE_CONFIRMATION' | 'ENREGISTRE' | 'ANNULE';
+  mode: string;
+  question_courante: string;
+  recapitulatif: string | null;
+  champs_manquants: string[];
+  candidature_id: string | null;
+  entretien_id: string | null;
+  donnees: Record<string, unknown>;
+}
+
 @Component({
   selector: 'app-conversations',
   standalone: true,
@@ -24,7 +36,7 @@ interface Parcours {
 export class ConversationsComponent implements OnInit {
   private conversations = inject(ConversationService);
   private auth = inject(AuthService);
-  private router = inject(Router);
+  router = inject(Router);
   private http = inject(HttpClient);
 
   conversation: Conversation | null = null;
@@ -34,6 +46,11 @@ export class ConversationsComponent implements OnInit {
   loading = true;
   sending = false;
   error = '';
+
+  agentSession: AgentSession | null = null;
+  agentDraft = '';
+  agentBusy = false;
+  agentError = '';
 
   get initials(): string {
     const name = this.auth.getUser()?.nom?.trim() || 'YB';
@@ -46,6 +63,67 @@ export class ConversationsComponent implements OnInit {
     this.http.get<{ items: Parcours[] }>('/api/parcours').subscribe({
       next: response => this.parcours = response.items,
       error: () => this.parcours = []
+    });
+    this.http.get<AgentSession[]>('/api/agent/sessions').subscribe({
+      next: sessions => {
+        const active = sessions.find(s => s.statut === 'EN_COURS' || s.statut === 'EN_ATTENTE_CONFIRMATION');
+        if (active) this.agentSession = active;
+      },
+      error: () => undefined
+    });
+  }
+
+  startAgent(): void {
+    this.agentBusy = true;
+    this.agentError = '';
+    this.http.post<AgentSession>('/api/agent/sessions', {}).subscribe({
+      next: session => {
+        this.agentSession = session;
+        this.agentBusy = false;
+      },
+      error: err => {
+        this.agentBusy = false;
+        this.agentError = err.error?.detail ?? "Impossible de démarrer l'assistant guidé.";
+      }
+    });
+  }
+
+  sendAgentMessage(): void {
+    if (!this.agentSession || !this.agentDraft.trim()) return;
+    const contenu = this.agentDraft.trim();
+    this.agentDraft = '';
+    this.agentBusy = true;
+    this.agentError = '';
+    this.http.post<{ session: AgentSession; reponse: string }>(
+      `/api/agent/sessions/${this.agentSession.id}/messages`, { contenu }
+    ).subscribe({
+      next: result => {
+        this.agentSession = result.session;
+        this.agentBusy = false;
+      },
+      error: err => {
+        this.agentDraft = contenu;
+        this.agentBusy = false;
+        this.agentError = err.error?.detail ?? "Le message n'a pas pu être traité.";
+      }
+    });
+  }
+
+  confirmAgent(confirmer: boolean): void {
+    if (!this.agentSession) return;
+    this.agentBusy = true;
+    this.agentError = '';
+    this.http.post<AgentSession>(
+      `/api/agent/sessions/${this.agentSession.id}/confirmation`, { confirmer }
+    ).subscribe({
+      next: session => {
+        this.agentSession = session;
+        this.agentBusy = false;
+      },
+      error: err => {
+        this.agentBusy = false;
+        this.agentError = err.error?.detail ?? 'La confirmation a échoué.';
+      }
     });
   }
 
