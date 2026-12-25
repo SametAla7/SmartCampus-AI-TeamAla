@@ -18,7 +18,7 @@ from app.models.entretien_intelligent import (
     TypeQuestion,
 )
 from app.models.parcours import Parcours
-from app.models.user import User, UserRole
+from app.models.user import ROLES_RESPONSABLE, User, UserRole
 from app.schemas.entretien_intelligent import (
     CompetenceResultat,
     EntretienStart,
@@ -211,7 +211,7 @@ def seed_question_bank(db: Session) -> int:
 
 
 def _verifier_acces_banque(user: User) -> None:
-    if user.role not in {UserRole.ADMINISTRATEUR, UserRole.RESPONSABLE_ACADEMIQUE, UserRole.RESPONSABLE_ENTRETIEN}:
+    if user.role not in ROLES_RESPONSABLE | {UserRole.ADMINISTRATEUR}:
         raise forbidden("FORBIDDEN_ROLE", "Seul un responsable ou un administrateur peut gérer la banque de questions.")
 
 
@@ -402,11 +402,7 @@ def get_session_for_user(db: Session, session_id: uuid.UUID, user: User) -> Sess
     session = db.query(SessionEntretien).filter(SessionEntretien.id == session_id).first()
     if session is None:
         raise not_found("ENTRETIEN_SESSION_NOT_FOUND", "Session d'entretien introuvable.")
-    if session.candidat_id != user.id and user.role not in {
-        UserRole.ADMINISTRATEUR,
-        UserRole.RESPONSABLE_ACADEMIQUE,
-        UserRole.RESPONSABLE_ENTRETIEN,
-    }:
+    if session.candidat_id != user.id and user.role not in ROLES_RESPONSABLE | {UserRole.ADMINISTRATEUR}:
         raise forbidden("FORBIDDEN_ENTRETIEN_ACCESS", "Accès refusé à cet entretien.")
     return session
 

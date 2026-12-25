@@ -210,3 +210,46 @@ def test_interactive_interview_progress_and_detailed_report(client: TestClient, 
     autre = create_user(db_session, "Autre", "autre-test-ia@test.com", role=UserRole.CANDIDAT)
     h_autre = auth_headers(login_payload(client, autre.email)["access_token"])
     assert client.get(f"/api/entretien-intelligent/sessions/{sid}", headers=h_autre).status_code == 403
+
+
+def test_single_responsable_role_matches_production(client: TestClient, db_session) -> None:
+    """En production, un unique role RESPONSABLE cumule les droits académiques et d'entretien."""
+    parcours, candidat, h_cand, _ = _setup(client, db_session)
+    responsable = create_user(db_session, "Responsable unique", "unique-resp@test.com", role=UserRole.RESPONSABLE)
+    h_resp = auth_headers(login_payload(client, responsable.email)["access_token"])
+
+    # Connexion et lecture de la banque + rapport.
+    assert login_payload(client, responsable.email)["user"]["role"] == "RESPONSABLE"
+    assert client.get("/api/entretien-intelligent/questions", headers=h_resp).status_code == 200
+
+    # Préinscription via l'agent, puis accès et décision par le responsable unique.
+    s = client.post("/api/agent/sessions", json={}, headers=h_cand).json()
+    sid = s["id"]
+    for msg in [
+        "Informatique", "+216 20 000 000", "Mathématiques", "15,5",
+        "oui", "oui", "2030-06-15 10:00",
+    ]:
+        assert client.post(f"/api/agent/sessions/{sid}/messages", json={"contenu": msg}, headers=h_cand).status_code == 200
+    confirme = client.post(f"/api/agent/sessions/{sid}/confirmation", json={"confirmer": True}, headers=h_cand).json()
+    cid, eid = confirme["candidature_id"], confirme["entretien_id"]
+
+    assert client.get(f"/api/candidatures/{cid}", headers=h_resp).status_code == 200
+    assert client.get("/api/candidatures", headers=h_resp).json()["total"] == 1
+    assert client.patch(f"/api/entretiens/{eid}/approval", json={"approuve": True}, headers=h_resp).status_code == 200
+    assert client.get(f"/api/equivalences", headers=h_resp).status_code == 200
+
+    # Entretien intelligent : rapport consultable par le responsable unique.
+    ei = client.post(
+        "/api/entretien-intelligent/sessions",
+        json={"parcours_id": str(parcours.id), "nombre_questions": 2},
+        headers=h_cand,
+    ).json()
+    for _ in range(2):
+        q = ei["question"]
+        rep = q["options"][0] if q["options"] else "planning priorite revision objectif regulier"
+        ei = client.post(
+            f"/api/entretien-intelligent/sessions/{ei['id']}/reponses",
+            json={"reponse": rep},
+            headers=h_cand,
+        ).json()
+    assert client.get(f"/api/entretien-intelligent/sessions/{ei['id']}/rapport", headers=h_resp).status_code == 200

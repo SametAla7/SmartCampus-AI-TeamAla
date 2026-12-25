@@ -156,6 +156,7 @@ class Settings(BaseSettings):
     CHATBOT_ENABLED: bool = False
     CHATBOT_PROVIDER: Optional[str] = None
     CHATBOT_API_KEY: Optional[str] = None
+    CHATBOT_URL: Optional[str] = None
     RAG_CORPUS_DIR: Optional[str] = None
     RAG_VECTOR_STORE: Optional[str] = None
     RAG_EMBEDDING_PROVIDER: Optional[str] = None

@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.models.conversation import Conversation
 from app.models.user import UserRole
 from tests.conftest import create_user, login_payload
@@ -41,7 +42,9 @@ def test_conversation_requires_candidat_role(client: TestClient, db_session, mon
     assert response.status_code == 403
 
 
-def test_send_message_without_chatbot_returns_503(client: TestClient, db_session) -> None:
+def test_send_message_without_chatbot_returns_503(client: TestClient, db_session, monkeypatch) -> None:
+    # Independant du .env local du developpeur.
+    monkeypatch.setattr(settings, "CHATBOT_ENABLED", False)
     token_response, _ = create_candidate_token(client, db_session)
     conversation = create_conversation(client, token_response["access_token"])
 

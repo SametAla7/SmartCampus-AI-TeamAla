@@ -19,7 +19,7 @@ from app.models.equivalence import (
     MatiereEquivalence,
 )
 from app.models.parcours import Parcours
-from app.models.user import User, UserRole
+from app.models.user import ROLES_RESPONSABLE_ACADEMIQUE, User, UserRole
 
 # Referentiel simple de matieres cibles par nom de parcours (extensible).
 PARCOURS_SUBJECTS: dict[str, list[str]] = {
@@ -104,7 +104,7 @@ def get_for_user(db: Session, demande_id: UUID, user: User) -> DemandeEquivalenc
     demande = _get_demande(db, demande_id)
     if user.role == UserRole.CANDIDAT and demande.candidat_id != user.id:
         raise forbidden("FORBIDDEN_EQUIVALENCE_ACCESS", "Acces refuse a cette demande.")
-    if user.role not in {UserRole.CANDIDAT, UserRole.RESPONSABLE_ACADEMIQUE, UserRole.ADMINISTRATEUR}:
+    if user.role not in {UserRole.CANDIDAT, *ROLES_RESPONSABLE_ACADEMIQUE, UserRole.ADMINISTRATEUR}:
         raise forbidden("FORBIDDEN_ROLE", "Role non autorise.")
     return demande
 
@@ -113,7 +113,7 @@ def list_for_user(db: Session, user: User) -> list[DemandeEquivalence]:
     q = db.query(DemandeEquivalence)
     if user.role == UserRole.CANDIDAT:
         q = q.filter(DemandeEquivalence.candidat_id == user.id)
-    elif user.role not in {UserRole.RESPONSABLE_ACADEMIQUE, UserRole.ADMINISTRATEUR}:
+    elif user.role not in ROLES_RESPONSABLE_ACADEMIQUE | {UserRole.ADMINISTRATEUR}:
         raise forbidden("FORBIDDEN_ROLE", "Role non autorise.")
     return q.order_by(DemandeEquivalence.date_creation.desc()).all()
 
@@ -122,6 +122,8 @@ def analyze(db: Session, demande_id: UUID, user: User) -> DemandeEquivalence:
     demande = get_for_user(db, demande_id, user)
     if user.role == UserRole.CANDIDAT and demande.candidat_id != user.id:
         raise forbidden("FORBIDDEN_EQUIVALENCE_ACCESS", "Acces refuse.")
+    if demande.statut in {EquivalenceStatut.ACCEPTEE, EquivalenceStatut.REJETEE}:
+        raise bad_request("EQUIVALENCE_BAD_STATUS", "Une demande deja decidee ne peut plus etre analysee.")
     parcours = db.query(Parcours).filter(Parcours.id == demande.parcours_cible_id).first()
     if parcours is None:
         raise not_found("PARCOURS_NOT_FOUND", "Parcours cible introuvable.")
@@ -135,6 +137,7 @@ def analyze(db: Session, demande_id: UUID, user: User) -> DemandeEquivalence:
     db.flush()
 
     scores: list[float] = []
+    couvertes: set[str] = set()
     for mat in demande.matieres:
         best_target = targets[0]
         best_score = 0.0
@@ -156,6 +159,8 @@ def analyze(db: Session, demande_id: UUID, user: User) -> DemandeEquivalence:
         if mat.note is not None and mat.note < 10:
             adjusted *= 0.7
         scores.append(adjusted)
+        if statut == CorrespondanceStatut.ACCEPTEE:
+            couvertes.add(best_target)
         db.add(CorrespondanceEquivalence(
             demande_id=demande.id,
             matiere_source=mat.nom_matiere,
@@ -169,6 +174,7 @@ def analyze(db: Session, demande_id: UUID, user: User) -> DemandeEquivalence:
     accepted = sum(1 for s in scores if s >= 0.6)
     partial = sum(1 for s in scores if 0.3 <= s < 0.6)
     rejected = len(scores) - accepted - partial
+    manquantes = [t for t in targets if t not in couvertes]
     demande.score_global = global_score
     demande.date_analyse = datetime.now(timezone.utc)
     demande.statut = EquivalenceStatut.PRE_ANALYSEE
@@ -177,6 +183,7 @@ def analyze(db: Session, demande_id: UUID, user: User) -> DemandeEquivalence:
         f"Score global: {global_score}/100. "
         f"Correspondances: {accepted} acceptee(s), {partial} partielle(s), {rejected} refusee(s) "
         f"sur {len(scores)} matiere(s) comparee(s) au referentiel '{parcours.nom}'. "
+        f"Matieres manquantes ou a verifier: {', '.join(manquantes) or 'aucune'}. "
         f"Une validation humaine par un responsable academique est requise."
     )
     db.commit()
@@ -185,10 +192,10 @@ def analyze(db: Session, demande_id: UUID, user: User) -> DemandeEquivalence:
 
 
 def decide(db: Session, demande_id: UUID, user: User, accepter: bool, commentaire: str | None) -> DemandeEquivalence:
-    if user.role not in {UserRole.RESPONSABLE_ACADEMIQUE, UserRole.ADMINISTRATEUR}:
+    if user.role not in ROLES_RESPONSABLE_ACADEMIQUE | {UserRole.ADMINISTRATEUR}:
         raise forbidden("FORBIDDEN_ROLE", "Seul un responsable academique peut prendre la decision finale.")
     demande = _get_demande(db, demande_id)
-    if demande.statut not in {EquivalenceStatut.PRE_ANALYSEE, EquivalenceStatut.EN_ATTENTE_DECISION, EquivalenceStatut.SOUMISE}:
+    if demande.statut not in {EquivalenceStatut.PRE_ANALYSEE, EquivalenceStatut.EN_ATTENTE_DECISION}:
         raise bad_request("EQUIVALENCE_BAD_STATUS", "Cette demande ne peut pas etre decidee dans son etat actuel.")
     demande.statut = EquivalenceStatut.ACCEPTEE if accepter else EquivalenceStatut.REJETEE
     demande.commentaire_decision = commentaire

@@ -12,7 +12,7 @@ from app.db.session import Session as DBSession
 from app.models.candidature import Candidature, CandidatureStatut, DecisionCandidature, DecisionCandidatureDecision, QCM
 from app.models.entretien import Entretien
 from app.models.parcours import Parcours
-from app.models.user import User, UserRole
+from app.models.user import ROLES_RESPONSABLE_ACADEMIQUE, User, UserRole
 from app.schemas.candidature import (
     CandidatureCreate,
     CandidatureDecision,
@@ -69,6 +69,8 @@ def can_access_candidature(db: Session, user: User, candidature: Candidature) ->
         return True
     if user.role == UserRole.CANDIDAT:
         return candidature.candidat_id == user.id
+    if user.role == UserRole.RESPONSABLE:
+        return True
     if user.role == UserRole.RESPONSABLE_ACADEMIQUE:
         return candidature.responsable_academique_id == user.id
     if user.role == UserRole.RESPONSABLE_ENTRETIEN:
@@ -105,7 +107,7 @@ def list_candidatures(
         query = query.filter(Candidature.candidat_id == user.id)
     elif user.role == UserRole.RESPONSABLE_ACADEMIQUE:
         query = query.filter(Candidature.responsable_academique_id == user.id)
-    elif user.role != UserRole.ADMINISTRATEUR:
+    elif user.role not in {UserRole.ADMINISTRATEUR, UserRole.RESPONSABLE}:
         raise forbidden("FORBIDDEN_LIST", "Cette liste n'est pas accessible pour votre role.")
 
     if statut is not None:
@@ -163,7 +165,7 @@ def decide_candidature(
 ) -> CandidatureRead:
     candidature = get_candidature(db, candidature_id)
 
-    is_responsable = user.role == UserRole.RESPONSABLE_ACADEMIQUE
+    is_responsable = user.role in ROLES_RESPONSABLE_ACADEMIQUE
     is_admin = user.role == UserRole.ADMINISTRATEUR
     if not is_responsable and not is_admin:
         raise forbidden("FORBIDDEN_DECISION", "Seul un responsable academique peut prendre une decision.")

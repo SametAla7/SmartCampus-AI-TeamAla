@@ -105,6 +105,7 @@ export class AuthService {
     switch (role) {
       case 'ADMINISTRATEUR': return '/administration';
       case 'DIRECTION': return '/direction';
+      case 'RESPONSABLE':
       case 'RESPONSABLE_ACADEMIQUE': return '/responsable-academique';
       case 'RESPONSABLE_ENTRETIEN': return '/responsable-entretien';
       default: return '/conversations';

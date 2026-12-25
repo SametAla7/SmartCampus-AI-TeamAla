@@ -133,6 +133,8 @@ def _ensure_candidature_columns(database_engine: Engine = engine) -> None:
         return
     columns = {column["name"] for column in inspect(database_engine).get_columns("candidatures")}
     statements = []
+    if "responsable_academique_id" not in columns:
+        statements.append("ALTER TABLE candidatures ADD COLUMN responsable_academique_id UUID REFERENCES users(id)")
     if "telephone" not in columns:
         statements.append("ALTER TABLE candidatures ADD COLUMN telephone VARCHAR(40)")
     if "serie_bac" not in columns:
